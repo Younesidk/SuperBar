@@ -1,10 +1,9 @@
-// Rasterizes the master app icon (src/SuperBar.App/Assets/SuperBar.svg) into SuperBar.png and SuperBar.ico.
+// Rasterizes the master app icon (src-tauri/icons/icon.svg) into icon.png and icon.ico.
 //
 //   node design/build-app-icon.mjs [--preview <dir>]
 //
-// The SVG uses <feGaussianBlur> and <clipPath> for its layer shadows, so it is drawn by a real browser engine
-// (headless Chrome or Edge), not by an SVG library that would drop the filters. Each size is drawn from the vector
-// at its exact pixel size; nothing is downscaled from a larger bitmap.
+// It is drawn by a real browser engine (headless Chrome or Edge), each size from the vector at its exact pixel size;
+// nothing is downscaled from a larger bitmap.
 //
 // Set CHROME_PATH to use a specific browser. --preview also writes every rendered size as a PNG into <dir>.
 
@@ -15,11 +14,12 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const assets = path.join(repo, 'src', 'SuperBar.App', 'Assets');
-const svgPath = path.join(assets, 'SuperBar.svg');
+const assets = path.join(repo, 'src-tauri', 'icons');
+const svgPath = path.join(assets, 'icon.svg');
 
-const RENDER_SIZES = [16, 24, 32, 48, 64, 128, 256];
-const ICO_SIZES = [16, 24, 32, 48, 64, 256];
+const RENDER_SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256];
+// Tauri takes the first one for its windows, so that must not be the smallest.
+const ICO_SIZES = [32, 16, 20, 24, 40, 48, 64, 256];
 const PNG_SIZE = 256;
 
 function findBrowser() {
@@ -135,8 +135,8 @@ for (const size of RENDER_SIZES) {
   if (opaque < size * size * 0.4) throw new Error(`The ${size} px render is blank or mostly empty.`);
 }
 
-fs.writeFileSync(path.join(assets, 'SuperBar.png'), frames[PNG_SIZE].png);
-fs.writeFileSync(path.join(assets, 'SuperBar.ico'), buildIco(frames));
+fs.writeFileSync(path.join(assets, 'icon.png'), frames[PNG_SIZE].png);
+fs.writeFileSync(path.join(assets, 'icon.ico'), buildIco(frames));
 console.log(`SuperBar.png  ${PNG_SIZE} px`);
 console.log(`SuperBar.ico  ${ICO_SIZES.join(', ')} px`);
 

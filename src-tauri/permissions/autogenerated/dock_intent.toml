@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-dock-intent"
+description = "Enables the dock_intent command without any pre-configured scope."
+commands.allow = ["dock_intent"]
+
+[[permission]]
+identifier = "deny-dock-intent"
+description = "Denies the dock_intent command without any pre-configured scope."
+commands.deny = ["dock_intent"]

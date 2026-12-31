@@ -1,0 +1,117 @@
+/* The window is a drawer: the sheet in front scrolls inside, nothing else does. */
+html,
+body,
+#control {
+  height: 100%;
+  overflow: hidden;
+  background: var(--seat);
+}
+
+::-webkit-scrollbar {
+  width: 14px;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 4px solid var(--surface);
+  border-radius: 7px;
+  background: var(--accent-soft);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent);
+}
+
+/* Only for a screen reader. */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.note {
+  color: var(--ink-soft);
+  font: 400 13px/18px var(--font-ui);
+}
+
+/* A button that does something at once. The cut corner says so; switches and choices do not have it. */
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 22px 0 16px;
+  border-radius: 3px 11px 3px 3px;
+  background: var(--seat);
+  corner-top-right-shape: bevel;
+  font: 500 15px/20px var(--font-ui);
+  gap: 10px;
+  transition: transform var(--spring-nudge);
+}
+
+.act:hover {
+  background: var(--accent-soft);
+}
+
+.act:active {
+  transform: scale(0.96);
+}
+
+.act.main {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.act.main:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.act.danger {
+  background: var(--danger);
+  color: var(--danger-ink);
+}
+
+.act.danger:hover {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+/* Nothing to press: no plate, no reaction. */
+.act[aria-disabled='true'] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink-soft);
+  cursor: default;
+  transform: none;
+}
+
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A small glyph button next to something. */
+.mini {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  border-radius: 3px;
+  place-items: center;
+}
+
+.mini:hover {
+  background: var(--seat);
+}
+
+.mini:active {
+  transform: scale(0.94);
+}
+
+.group + .group {
+  margin-top: 24px;
+}

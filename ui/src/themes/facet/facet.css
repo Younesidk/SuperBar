@@ -1,0 +1,322 @@
+/* Cut stone. No curve anywhere, and every slanted line has the angle of the seams: 12 px over the height of a row. */
+[data-theme='facet'] {
+  /* The light comes from the upper left. Four opaque tones of the same stone. */
+  --stone: var(--surface);
+  --stone-lit: var(--surface-raised);
+  --stone-bright: color-mix(in oklab, var(--surface-raised), var(--accent-soft) 30%);
+  --stone-turned: color-mix(in oklab, var(--surface), var(--seat) 34%);
+  --stone-dark: color-mix(in oklab, var(--surface), var(--seat) 66%);
+  --ridge-rest: color-mix(in oklab, var(--accent-soft), #000 12%);
+  --ridge-low: color-mix(in oklab, var(--low), #000 30%);
+  --peak-lit: var(--accent-mid);
+  --peak-turned: color-mix(in oklab, var(--accent-mid), #000 28%);
+  /* The app in front, and its peak. */
+  --front: var(--seat-active);
+  --front-lit: var(--accent);
+  --front-turned: color-mix(in oklab, var(--accent), #000 30%);
+  --front-neck: var(--front-lit);
+  --front-focus: var(--focus);
+  /* An app that runs, and one that does not. */
+  --live: color-mix(in oklab, var(--surface), var(--accent-soft) 40%);
+  --live-lit: color-mix(in oklab, var(--stone-lit), var(--accent-soft) 50%);
+  --shut: var(--stone);
+  --shut-lit: var(--stone-lit);
+  --shut-turned: var(--stone-turned);
+  --shut-dark: var(--stone-dark);
+  --warm-lit: var(--seat-warm);
+  --warm-turned: color-mix(in oklab, var(--seat-warm), #000 24%);
+  /* The planes of a coloured stone, mixed from its front. */
+  --to-light: #fff 20%;
+  --to-side: #000 16%;
+  --to-under: #000 26%;
+  /* A stone in the hand is nearer to the light. */
+  --stone-held: var(--stone-lit);
+  --stone-held-lit: var(--stone-bright);
+
+  /* A leaning piece, whatever its height: its upper left and lower right corner are cut off over all of it. */
+  --r: 9px 0 / 100% 0;
+  --r-s: 7.5px 0 / 100% 0;
+  /* What is higher than a row is only cut at the corners, at the same angle. */
+  --cut: 12px 0 / 56px 0;
+  --elevation: none;
+
+  /*
+   * Here nothing can be brighter than the stone itself: white planes would be lost on a white wallpaper. So the front
+   * looks to the light, the left planes are one step darker, the right ones two, and the underside three.
+   */
+  :root[data-mode='light'] & {
+    --stone-lit: color-mix(in oklab, var(--surface), var(--seat) 50%);
+    --stone-bright: color-mix(in oklab, var(--surface), var(--seat) 34%);
+    --stone-turned: color-mix(in oklab, var(--surface), var(--seat) 76%);
+    --stone-dark: var(--seat);
+    --to-light: #000 7%;
+    --to-side: #000 17%;
+    --to-under: #000 27%;
+    --stone-held: var(--surface-raised);
+    --stone-held-lit: var(--surface);
+    /* The wallpaper is often as bright as a ridge that does nothing but stand there. */
+    --peak-lit: color-mix(in oklab, var(--accent-mid), #000 16%);
+    --peak-turned: color-mix(in oklab, var(--accent-mid), #000 44%);
+    /*
+     * At night the app in front is the brightest stone. By day it is the darkest and has the brightest peak, so that one of
+     * the two stands out from any wallpaper. One that runs is as white as the rest of the dock, and one that does not is dull.
+     */
+    --front: var(--accent);
+    --front-lit: var(--surface-raised);
+    --front-turned: color-mix(in oklab, var(--accent), #000 42%);
+    --front-neck: var(--front);
+    --front-focus: var(--surface);
+    --live: var(--stone);
+    --live-lit: var(--stone-lit);
+    --shut: var(--seat);
+    --shut-lit: color-mix(in oklab, var(--seat), #000 6%);
+    --shut-turned: color-mix(in oklab, var(--seat), #000 11%);
+    --shut-dark: color-mix(in oklab, var(--seat), #000 18%);
+  }
+
+  & * {
+    corner-shape: bevel;
+  }
+
+  & :focus-visible {
+    outline-offset: 1px;
+  }
+
+  /* ---- the row ---- */
+  /* Under the pointer the large planes of the stones light up, and their edges and seams stay. */
+  & [data-part='row']::before {
+    display: none;
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:hover) > [data-part='surface'] {
+    --plane: var(--surface-raised);
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:active) > [data-part='surface'] {
+    --plane: var(--seat);
+  }
+
+  /* The ridge belongs to the button under it. */
+  & [data-part='row'] > .hit {
+    inset: 0 -6px;
+    border-radius: 12px 0 / 100% 0;
+    outline-offset: -5px;
+
+    &::before {
+      position: absolute;
+      inset: -14px 0 0;
+      content: '';
+    }
+  }
+
+  & [data-part='row'] [data-part='ground'] {
+    border-radius: 9.4px 0 / 100% 0;
+  }
+
+  & [data-part='row'] [data-part='leaf'] {
+    padding: 0 20px 0 18px;
+  }
+
+  /* Every cell has a stone of its own, and the cells are as far apart as two stones are. What is in it fills it up to a rim. */
+  & [data-part='row'] :has(> [data-part='cell']) {
+    padding: 0;
+    gap: 4px;
+  }
+
+  & [data-part='row'] [data-part='cell'] {
+    width: 47px;
+
+    & > [data-part='ground'] {
+      inset: 0 5px 0 5px;
+    }
+
+    & ~ :not([data-part]) {
+      padding-inline: 12px;
+    }
+  }
+
+  & [data-island='load'] [data-part='row'] [data-part='cell'] {
+    width: 64px;
+  }
+
+  /* The time stands on the last stone alone. */
+  & [data-part='row'] [data-part='leaf'] {
+    margin-left: 10px;
+  }
+
+  /* What stands in a leaning cell leans with it: what is above is further right than what is below. */
+  & [data-part='cell'] {
+    & > :nth-child(2) {
+      left: 2px;
+    }
+
+    & > b {
+      left: -2.5px;
+    }
+  }
+
+  & [data-island='load'] [data-part='cell'] {
+    justify-items: center;
+
+    & > :nth-child(2) {
+      left: 3px;
+    }
+
+    & > b {
+      left: -3px;
+    }
+  }
+
+  /* ---- the apps: a stone goes up with its icon ---- */
+  & :is([data-part='app'], [data-part='start'], [data-part='more']) {
+    outline: none;
+
+    &:hover > .facet-app {
+      transform: translate(0.6px, -3px);
+    }
+
+    &:active > .facet-app {
+      transform: translate(-0.2px, 1px);
+    }
+
+    &:focus-visible > .facet-app .ring {
+      opacity: 1;
+    }
+  }
+
+  & [data-part='app'] > .facet-app.dragging {
+    transform: translate(1.3px, -6px);
+  }
+
+  & [data-part='app']:hover + [data-part='app'] [data-part='icon'],
+  & [data-part='app']:has(+ [data-part='app']:hover) [data-part='icon'] {
+    transform: none;
+  }
+
+  /* ---- cards ---- */
+  /* An open stone still leans at its foot, so its contents begin a little later. */
+  & :not([data-island='apps']) > * > * > * > [data-part='card'] {
+    padding-left: 6px;
+  }
+
+  /* A list that goes on is cut off above the dark plane at the foot, not on it. */
+  & [data-part='card'] .more {
+    margin-bottom: 9px;
+  }
+
+  & [data-part='cover'] {
+    border-radius: var(--cut);
+  }
+
+  /* ---- the song: the ridge of the card is its rail, and the peak is what the hand holds ---- */
+  & [data-island='music'] {
+    --card-reach: 26px;
+  }
+
+  & [data-part='times'] {
+    padding-bottom: 16px;
+  }
+
+  & [data-part='seek'] {
+    top: -24px;
+    right: -2px;
+    bottom: auto;
+    left: 4.5px;
+
+    & [data-part='rail'] {
+      display: none;
+    }
+
+    & [data-part='marker'] {
+      bottom: 1px;
+      left: -5px;
+      width: 10px;
+      height: 18px;
+      border-radius: 5px / 9px;
+      background: var(--ink);
+    }
+  }
+
+  /* ---- three switches: one block, cut twice ---- */
+  & [data-part='plate'] {
+    inset: 0 -10px;
+    border-radius: 16px 0 / 100% 0;
+  }
+
+  & :first-child > [data-part='plate'] {
+    left: 0;
+    border-radius: 0 0 16px / 0 0 100%;
+  }
+
+  & :last-child > [data-part='plate'] {
+    right: 0;
+    border-radius: 16px 0 0 / 100% 0 0;
+  }
+
+  /* ---- what touches the margin of a card is upright there. Only seams and the end of what is filled lean ---- */
+  & [data-island='system'] [data-part='card'] {
+    & :is([role='slider'], [role='radio'], [aria-expanded]) {
+      --r: 0;
+    }
+
+    & [data-part='foot'] > :first-child {
+      --r: 0 0 14.5px / 0 0 100%;
+    }
+
+    & [data-part='foot'] > :last-child {
+      --r: 14.5px 0 0 / 100% 0 0;
+    }
+  }
+
+  & [role='slider'] > [data-fade='ground'] > i {
+    right: -5px;
+    left: -5px;
+    transform: translateX(calc((var(--v) - 1) * 100%)) skewX(-12.095deg);
+  }
+
+  & :is([data-island='battery'], [data-island='load']) [data-part='card'] [data-fade='ground'] {
+    border-radius: 0;
+
+    & > i {
+      right: -6px;
+      left: -6px;
+      transform: translateX(calc((var(--v) - 1) * 100%)) skewX(-12.095deg);
+    }
+  }
+
+  /* Many rows under each other: leaning, they would have the edge of a saw. */
+  & [data-part='card'] :is(.more, [role='menu']:not(.row)) > button {
+    --r-s: 0;
+  }
+
+  /* ---- names and pictures of windows ---- */
+  /* A name is read in front of the blade next to it. The ridges under the pictures bow instead. */
+  & [data-part='names']:has(> [data-part='name'][data-shown]) {
+    z-index: 2;
+  }
+
+  & [data-part='name'] {
+    padding-inline: 18px;
+    border-radius: 6px 0 / 100% 0;
+
+    &:not([data-shown]) {
+      visibility: hidden;
+      transition:
+        transform var(--spring-nudge),
+        visibility 0s 140ms;
+    }
+  }
+
+  & [data-part='windows'] {
+    border-radius: 10px 0 / 46.7px 0;
+  }
+
+  /* Cut like the cover of a song. Windows paints the pictures as plain rectangles, so they keep clear of both cuts. */
+  & li:has(> button > .frame) {
+    border-radius: 9px 0 / 42px 0;
+
+    & > :first-child {
+      padding-inline: 8px;
+    }
+  }
+}

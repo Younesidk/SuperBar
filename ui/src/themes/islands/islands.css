@@ -1,0 +1,173 @@
+/* Card stock. Everything that follows the cut corner or stands on the coloured edge. */
+[data-theme='islands'] {
+  --elevation: 0 2px 3px var(--shadow-near), 0 9px 16px -5px var(--shadow);
+
+  & [data-part='row'] {
+    --row-radius: 4px 20px 4px 4px;
+    --row-corner: round bevel round round;
+  }
+
+  /* ---- apps: the edge above them ---- */
+  & [data-part='app']::before {
+    position: absolute;
+    top: -5px;
+    left: 3px;
+    width: 44px;
+    height: 5px;
+    background: var(--accent-mid);
+    content: '';
+    opacity: 0;
+    transform-origin: 0 0;
+    transition:
+      opacity 120ms linear,
+      transform var(--spring-slide);
+  }
+
+  & [data-pose='running']::before,
+  & [data-pose='attention']::before,
+  & [data-spread] [data-pose='focused']::before,
+  & [data-carded] [data-pose='focused']::before {
+    opacity: 1;
+  }
+
+  /* Several windows: slits as in an index card, from the edge down into the seat. */
+  & [data-windows]::before {
+    mask:
+      linear-gradient(#000 0 0) 0 0 / 4px 100% no-repeat,
+      repeating-linear-gradient(90deg, #0000 0 3px, #000 3px calc(44px / var(--windows)));
+  }
+
+  /* The lit piece slides from app to app and is always whole. In front of it stand only the slits. */
+  & [data-part='apps']:not([data-carded], [data-spread]) [data-windows][data-pose='focused']::before {
+    background: repeating-linear-gradient(90deg, var(--accent-soft) 0 3px, #0000 3px calc(44px / var(--windows)));
+    mask: linear-gradient(#000 0 0) 4px 0 / 100% 100% no-repeat;
+    opacity: 1;
+  }
+
+  /* Somebody asks for you: the seat reaches up through the edge. */
+  & [data-pose='attention']::before {
+    height: 13px;
+    background: var(--seat-warm);
+  }
+
+  /* With a card on the row the edge is far away, and the pieces come down to their apps. */
+  & [data-carded] [data-part='app']::before {
+    transform: translateY(6px) scaleY(0.8);
+  }
+
+  & [data-spread] [data-pose='focused']::before,
+  & [data-carded] [data-pose='focused']::before {
+    background: var(--accent);
+  }
+
+  /* Whose card or windows these are. Not in the accent: that says which app is in front. */
+  & [data-chosen]::after {
+    position: absolute;
+    inset: 6px 3px;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+    content: '';
+    pointer-events: none;
+  }
+
+  /* ---- the pictures of the windows: a sheet of the same stock ---- */
+  & [data-part='windows'] {
+    border-radius: 4px 14px 0 0;
+    corner-top-right-shape: bevel;
+  }
+
+  & [data-part='windows'] [data-corner] {
+    border-top-right-radius: 12px;
+    corner-top-right-shape: bevel;
+
+    & > :last-child {
+      right: 8px;
+    }
+  }
+
+  /* ---- what reaches the edges of the sheet follows its corners ---- */
+  & [data-part='art'],
+  & [data-part='cover'] {
+    margin: 0;
+    border-radius: 4px 0 0 4px;
+  }
+
+  & [data-part='art'] {
+    width: 56px;
+    height: 56px;
+  }
+
+  & [data-part='cover'] {
+    width: 248px;
+    height: 248px;
+  }
+
+  & [data-part='cell']:last-child [data-part='ground'] {
+    border-top-right-radius: 16px;
+    corner-top-right-shape: bevel;
+  }
+
+  & [data-part='leaf'] {
+    height: calc(56px * var(--k));
+    margin: 0 0 0 4px;
+
+    & i {
+      border-radius: 0 20px 4px 0;
+      corner-top-right-shape: bevel;
+    }
+  }
+
+  & [data-part='foot'] {
+    margin: 2px -14px 0;
+    padding: 0;
+    gap: 0;
+
+    & [data-part='leaf'] {
+      margin: 0;
+    }
+
+    & [data-part='leaf'] i {
+      border-radius: 0 0 4px;
+    }
+
+    & > :first-child {
+      padding-left: 24px;
+      border-radius: 0 0 0 6px;
+    }
+
+    & > :last-child {
+      border-radius: 0 0 6px;
+    }
+  }
+
+  /* ---- the song: the marker stands on the edge of the card, and the edge is the rail ---- */
+  & [data-island='music'] {
+    --card-reach: 22px;
+  }
+
+  & [data-part='sleeve'] {
+    height: 248px;
+  }
+
+  & [data-part='times'] {
+    padding-bottom: 8px;
+  }
+
+  & [data-part='seek'] {
+    top: -21px;
+    right: 18px;
+    bottom: auto;
+    left: 0;
+
+    & [data-part='rail'] {
+      display: none;
+    }
+
+    & [data-part='marker'] {
+      bottom: 9px;
+      height: 16px;
+      border-radius: 2px 2px 0 0;
+      transform-origin: 50% 100%;
+    }
+  }
+}

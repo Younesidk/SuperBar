@@ -1,0 +1,77 @@
+/* Type and controls the islands share. */
+@layer widgets {
+  .stock .row-line {
+    display: flex;
+    align-items: center;
+    height: var(--row);
+  }
+
+  .stock .name {
+    font: 500 15px/20px var(--font-ui);
+  }
+
+  .stock .soft {
+    color: var(--ink-soft);
+    font: 400 13px/17px var(--font-ui);
+  }
+
+  /* A glyph button. 32 px or more in each direction, always. */
+  .stock .press {
+    display: grid;
+    min-width: 36px;
+    min-height: 36px;
+    border-radius: var(--r);
+    place-items: center;
+    transition: transform var(--spring-nudge);
+  }
+
+  .stock .press:hover {
+    background: var(--seat);
+  }
+
+  .stock .press:active,
+  .stock .solid:active {
+    transform: scale(0.94);
+  }
+
+  .stock .press[aria-disabled='true'] {
+    background: none;
+    opacity: 0.35;
+    transform: none;
+  }
+
+  .stock .solid,
+  .stock .quiet {
+    height: 40px;
+    padding: 0 18px;
+    border-radius: var(--r);
+    font: var(--type-label);
+    white-space: nowrap;
+    transition: transform var(--spring-nudge);
+  }
+
+  .stock .solid {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .stock .solid:hover {
+    background: var(--ink);
+    color: var(--surface);
+  }
+
+  .stock .quiet:hover {
+    background: var(--seat);
+  }
+
+  .stock .problem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 400 13px/17px var(--font-ui);
+  }
+
+  .stock .problem svg {
+    color: var(--warn);
+  }
+}

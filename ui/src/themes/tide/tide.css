@@ -1,0 +1,338 @@
+/* Water. Whatever lies on it says how high it is. */
+[data-theme='tide'] {
+  --r: 12px;
+  --r-s: 9px;
+  --elevation: none;
+
+  /* ---- what comes up from behind the apps stays behind everything that floats ---- */
+  & [data-island] {
+    z-index: 2;
+  }
+
+  & [data-island='apps'] {
+    z-index: 1;
+  }
+
+  & [data-island][data-open]:not([data-island='apps']) {
+    z-index: 3;
+  }
+
+  & [data-island]:has(> [data-part='surface'] > [data-held]) {
+    z-index: 4;
+  }
+
+  /* ---- the slope of a wave is no place to stand on ---- */
+  & :not([data-island='apps']) > [data-part='row'] {
+    --row-radius: 16px;
+
+    &::before {
+      inset: 5px 5px 4px;
+    }
+
+    & > .hit:focus-visible {
+      outline: none;
+    }
+  }
+
+  /* The keyboard is here: the line of the water itself says so, thicker and in the colour of the words. */
+  & [data-island]:has(> [data-part='row'] > .hit:focus-visible) > [data-part='surface'] {
+    & :is(.wake, .along) {
+      transform: none !important;
+    }
+
+    & .lit {
+      background: var(--focus);
+      translate: 0 -2px;
+    }
+  }
+
+  & [data-part='start']:focus-visible .line :is(.up, .down) {
+    background: var(--focus);
+    translate: 0 -2px;
+  }
+
+  & [data-part='row'] .press:focus-visible {
+    outline-offset: -2px;
+  }
+
+  & [data-part='card'] {
+    padding-inline: 24px;
+  }
+
+  /* ---- icons float ---- */
+  & [data-part='app'] :is([data-part='icon'], [data-part='badge']),
+  & [data-part='more'] [data-part='icon'],
+  & [data-part='start'] [data-part='glyph'] {
+    translate: 0 var(--float, 7px);
+    transition:
+      transform var(--spring-nudge),
+      translate var(--spring-slide);
+  }
+
+  & [data-part='start'] {
+    --float: 4px;
+  }
+
+  & [data-part='app']:has([data-starting]) {
+    --float: 3px;
+
+    & [data-part='icon'] {
+      animation: tide-rock 900ms ease-in-out infinite alternate;
+    }
+  }
+
+  & [data-pose='running'] {
+    --float: 0px;
+  }
+
+  & [data-pose='attention'] {
+    --float: 1px;
+  }
+
+  & [data-pose='focused'] {
+    --float: -17px;
+  }
+
+  & [data-carded] [data-chosen] {
+    --float: 0px;
+  }
+
+  & [data-carded] :is([data-pose='focused']:has(+ [data-chosen]), [data-chosen] + [data-pose='focused']) {
+    --float: -6px;
+  }
+
+  /* The cell for the rest is where it is, or it would run across the apps that come back. A new one waits until the
+   * last app has gone past it. */
+  & [data-part='more'] {
+    transition: opacity 90ms 110ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* Their wave says that the keyboard is here. */
+  & :is([data-part='app'], [data-part='more'], [data-part='start']):focus-visible {
+    outline: none;
+  }
+
+  /* ---- names float on calm water, windows ride on the highest wave below them, and both dip in a little ---- */
+  & [data-part='names'] {
+    --behind: 5px;
+
+    bottom: calc(var(--row) + var(--app-top) - var(--behind));
+    height: calc(34px + var(--behind));
+  }
+
+  /* Like the windows, a small paler wave with the line along its edge. */
+  & [data-part='name'] {
+    --rises: from 0px 100%, line to 0px calc(100% - var(--behind)), curve to 22px 0px with 10px calc(100% - var(--behind)) / 10px 0px, line to calc(100% - 22px) 0px, curve to 100% calc(100% - var(--behind)) with calc(100% - 10px) 0px / calc(100% - 10px) calc(100% - var(--behind)), line to 100% 100%, close;
+
+    padding: 3px 28px var(--behind);
+    border-radius: 0;
+    clip-path: shape(var(--rises));
+
+    &::before {
+      position: absolute;
+      inset: 3px 3px 0;
+      z-index: -1;
+      background: var(--surface-raised);
+      clip-path: shape(var(--rises));
+      content: '';
+    }
+  }
+
+  /* Gone back down, and cut off there. Nothing between the waves has to cover it. */
+  & [data-part='names']:has([data-part='windows']) [data-part='name']:not([data-shown]) {
+    visibility: hidden;
+    transition:
+      transform var(--spring-nudge),
+      visibility 0s 240ms;
+  }
+
+  /*
+   * The windows are on a paler wave, like the card of an app: the line along its edge, two round shoulders, and a top that
+   * swells. It reaches as far around the pictures as a theme may draw there, 8 px up and 6 to the sides. The pictures
+   * themselves stay where they are.
+   */
+  & [data-part='windows'] {
+    padding-bottom: var(--behind);
+    border-radius: 0;
+    background: none;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: -8px -5px 0;
+      z-index: -1;
+      background: var(--accent-soft);
+      clip-path: shape(from 12px 100%, curve to 0px calc(100% - 14px) with 5px 100% / 0px calc(100% - 6px), line to 2px 26px, curve to 22px 5px with 3px 12px / 9px 6.5px, curve to 44% 0px with 26% 1.5px / 36% 0px, curve to calc(100% - 22px) 5px with 58% 0px / 76% 1.5px, curve to calc(100% - 2px) 26px with calc(100% - 9px) 6.5px / calc(100% - 3px) 12px, line to 100% calc(100% - 14px), curve to calc(100% - 12px) 100% with 100% calc(100% - 6px) / calc(100% - 5px) 100%, close);
+      content: '';
+    }
+
+    &::after {
+      inset: -5px -2px 3px;
+      background: var(--surface-raised);
+    }
+  }
+
+  /* ---- what is measured in tanks stands in them like water ---- */
+  & [data-island='battery'] [data-fade='ground'] i,
+  & [data-island='load'] [data-fade='ground'] i {
+    transform: translateY(calc((1 - var(--v)) * 100%));
+
+    &::before {
+      position: absolute;
+      bottom: calc(100% - 0.5px);
+      width: 100%;
+      height: min(4px, calc(var(--v) * 200px));
+      background: inherit;
+      clip-path: polygon(0% 90.5%, 10% 65.5%, 20% 34.5%, 30% 9.5%, 40% 0%, 50% 9.5%, 60% 34.5%, 70% 65.5%, 80% 90.5%, 90% 100%, 100% 90.5%, 100% 100%, 0 100%);
+      content: '';
+    }
+  }
+
+  & [data-part='card'] [data-fade='ground'] i {
+    transform: translateX(calc((var(--v) - 1) * 100%));
+
+    &::before {
+      bottom: 0;
+      left: calc(100% - 0.5px);
+      width: min(5px, calc(var(--v) * 200px));
+      height: 100%;
+      clip-path: polygon(90.5% 0%, 65.5% 10%, 34.5% 20%, 9.5% 30%, 0% 40%, 9.5% 50%, 34.5% 60%, 65.5% 70%, 90.5% 80%, 100% 90%, 90.5% 100%, 0 100%, 0 0);
+    }
+  }
+
+  /* ---- the card of an app begins above every wave in front of it, wherever its own wave comes up ---- */
+  & [data-island='apps'] {
+    --clear: 90px;
+
+    &:has([data-chosen][data-pose='running']) {
+      --clear: calc(70px - 6px * var(--layers, 0));
+    }
+
+    &:has([data-chosen][data-pose='focused']) {
+      --clear: 52px;
+    }
+
+    &:has([data-chosen][data-pose='attention']) {
+      --clear: 48px;
+    }
+
+    &:has([data-shows='1']) {
+      --layers: 1;
+    }
+
+    &:has([data-shows='2']) {
+      --layers: 2;
+    }
+
+    &:has([data-shows='3']) {
+      --layers: 3;
+    }
+
+    & [data-part='card'] {
+      --surface-raised: var(--surface);
+      padding-bottom: var(--clear);
+      /* The app is let go of at once. Its card keeps its height until it is gone, or its words would jump. */
+      transition: padding-bottom 0s 2s;
+    }
+
+    /*
+     * A long list goes down into the water: it ends below the lowest surface, behind the waves, and its last apps can be
+     * scrolled up until they are clear of them. At first it shows ten rows, and no more than the head of the next one.
+     */
+    &:has([data-part='card'] .over > .more) {
+      --clear: 90px;
+    }
+
+    & .over > .more {
+      --under: 66px;
+
+      max-height: calc(444px + var(--under));
+      margin-bottom: calc(-1 * var(--under));
+      padding-bottom: calc(10px + var(--under));
+      scroll-padding: 10px 0 calc(10px + var(--under));
+      /* At the top there is no water to go under. */
+      mask-image: linear-gradient(transparent, #000 10px);
+    }
+
+    /* The card's lower edge is behind the waves. The apps in front of it still have to answer to a click. */
+    & > [data-part='row'] {
+      z-index: 1;
+    }
+
+    &[data-open] [data-part='card'] {
+      transition: none;
+    }
+  }
+
+  /* ---- the song: the boat on the water is what the hand holds ---- */
+  & [data-island='music'] {
+    --card-reach: 34px;
+  }
+
+  & [data-part='sleeve'] {
+    width: 542px;
+    height: 256px;
+  }
+
+  & [data-part='cover'] {
+    width: 228px;
+    height: 228px;
+  }
+
+  & [data-part='times'] {
+    padding-bottom: 14px;
+  }
+
+  & [data-part='seek'] {
+    top: -34px;
+    right: 44px;
+    bottom: auto;
+    left: 44px;
+
+    & [role='slider'] {
+      height: 46px;
+    }
+
+    & > * > * {
+      visibility: hidden;
+    }
+  }
+
+  /* A small screen: the clock stays in sight beside the song. */
+  @media (width < 1440px) {
+    & [data-part='sleeve'] {
+      width: 500px;
+      height: 240px;
+    }
+
+    & [data-part='cover'] {
+      width: 212px;
+      height: 212px;
+    }
+
+    & [data-part='times'] {
+      padding-bottom: 8px;
+    }
+  }
+}
+
+/* Clicked, and no window yet: it rocks on its small wave until there is one. */
+@keyframes tide-rock {
+  from {
+    rotate: -5deg;
+  }
+
+  to {
+    rotate: 5deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme='tide'] [data-part='app'] [data-part='icon'] {
+    animation: none;
+  }
+}
