@@ -57,7 +57,12 @@ async function spot(id) {
   const [z, h] = await dock.evaluate(() => [devicePixelRatio, innerHeight]);
   return [Math.round((box.x + box.width - 12) * z), Math.round(1080 - (h - box.y - box.height / 2) * z)];
 }
-const EMPTY = 'Click 60 1066'; // The strip beside the dock: desktop.
+/** The middle of the strip to the left of the dock: desktop. How wide that is depends on the apps and islands there are. */
+async function empty() {
+  const left = await dock.evaluate(() => Math.min(...[...document.querySelectorAll('[data-island] > .row')].map((row) => row.getBoundingClientRect().left)) * devicePixelRatio);
+  assert.ok(left > 20, `no free strip beside the dock, it starts at ${left}`);
+  return `${Math.round(left / 2)} 1066`;
+}
 
 if (theme !== 'islands') {
   await settings({ type: 'setAppearance', appearance: { ...(await topic('settings')).appearance, theme } });
@@ -90,16 +95,17 @@ try {
   await check('a click on the desktop closes it', async () => {
     const [x, y] = await spot('system');
     await hand(`Click ${x} ${y}`);
-    await wait(400);
+    // While a card opens, the dock's window is a little wider than the dock, and that strip is not desktop yet.
+    await wait(900);
     assert.equal(await opened(), 1);
-    await hand(EMPTY);
+    await hand(`Click ${await empty()}`);
     await wait(500);
     assert.equal(await opened(), 0);
   });
   await check('the gaps between islands belong to the desktop', async () => {
     const [x] = await spot('system');
     assert.match(await hand(`At ${x} 1040`), /^(?!.*explorer)/i);
-    assert.match(await hand('At 60 1066'), /explorer/i);
+    assert.match(await hand(`At ${await empty()}`), /explorer/i);
     assert.doesNotMatch(await hand('At 960 700'), /superbar/i);
   });
   await check('Ctrl + Alt + D gives the dock the keyboard, Esc gives it back', async () => {
