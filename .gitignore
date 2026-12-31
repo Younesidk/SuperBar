@@ -7,3 +7,15 @@ artifacts/
 CONTROL_CENTER_OVERHAUL.md
 HANDOFF.md
 PHASES_2_3_PLAN.md
+
+# Rust + Tauri + Svelte rewrite
+node_modules/
+dist/
+src-tauri/target*/
+src-tauri/gen/
+.dev/
+*.log
+
+# Working notes of one PC, not part of the project
+/MORNING.md
+/PROGRESS.md

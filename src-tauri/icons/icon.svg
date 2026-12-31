@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>SuperBar</title>
+  <!-- A card with its corner cut, and on it two islands that lock into an S. The mark is `start` in ui/src/lib/design/icons.ts. -->
+  <path fill="#1F3C43" d="M0 0H196L256 60V256H0Z"/>
+  <g transform="translate(20 20) scale(9)">
+    <path fill="#45E4F5" d="M5.5 2H16.5L21 6.5H7.5V9.75H14.75L10.25 14.25H5.5L3 11.75V4.5Z"/>
+    <path fill="#F1FBFC" d="M18.5 22H7.5L3 17.5H16.5V14.25H11.75L16.25 9.75H18.5L21 12.25V19.5Z"/>
+  </g>
+</svg>

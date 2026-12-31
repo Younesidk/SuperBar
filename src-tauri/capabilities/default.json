@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "ui",
+  "description": "SuperBar's two windows may call SuperBar's own commands and listen to its events, nothing else.",
+  "windows": ["dock", "control-center"],
+  "permissions": [
+    "allow-snapshot",
+    "allow-window-ready",
+    "allow-dock-intent",
+    "allow-island-intent",
+    "allow-settings-intent",
+    "allow-update-intent",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

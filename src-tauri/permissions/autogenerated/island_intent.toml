@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-island-intent"
+description = "Enables the island_intent command without any pre-configured scope."
+commands.allow = ["island_intent"]
+
+[[permission]]
+identifier = "deny-island-intent"
+description = "Denies the island_intent command without any pre-configured scope."
+commands.deny = ["island_intent"]
