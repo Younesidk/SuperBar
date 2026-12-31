@@ -41,11 +41,11 @@ async function check(name, wanted, steps, after = 900) {
   await wait(after);
   const lines = log().slice(from);
   const runs = lines.filter((l) => l.includes('running the wake-up steps')).length;
-  const drawn = lines.filter((l) => l.includes('draw itself anew')).length;
+  const drawn = lines.filter((l) => l.includes(' dock: told to draw itself anew')).length;
   const alive = await dock.evaluate(() => document.visibilityState === 'visible' && new Promise((done) => requestAnimationFrame(() => done(true))));
   const ok = runs === wanted && drawn === wanted && alive;
   if (!ok) failed++;
-  console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}: steps ${runs}x, drawn anew ${drawn}x, wanted ${wanted}x, page ${alive ? 'draws' : 'IS DEAD'}`);
+  console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}: steps ${runs}x, dock drawn anew ${drawn}x, wanted ${wanted}x, page ${alive ? 'draws' : 'IS DEAD'}`);
   for (const line of lines.filter((l) => /power:|resumed|anew/.test(l))) console.log(`        ${line.slice(11, 23)} ${line.split(': ').slice(1).join(': ')}`);
 }
 
