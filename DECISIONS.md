@@ -81,6 +81,7 @@ Two lines each: what, and why. Newest at the bottom of each group.
 
 - **A dead page is loaded again, a dead browser restarts SuperBar, and before both the Windows taskbar comes back.** Tested by killing them. After more than three crashes in a minute SuperBar says so and quits, so nobody is stuck in a loop.
 - **The graphics process of the browser stays separate, which costs about 30 MB.** `--in-process-gpu` would save it, but then a graphics driver that resets, for example after sleep, takes the page with it. I could not test sleep, a dock that vanishes is worse than 30 MB, and at rest the dock is far below the limit anyway (next point).
+- **A wake-up is noticed in two ways and handled once** (`shell/wake.rs`). In a real Modern Standby sleep the plain broadcast never came, so SuperBar registers for it, and the screen coming back on counts as well. Whatever comes within a moment is one wake-up, and in the dark it waits for the screen. The log names every message (`power:`), and `wakecheck.mjs` plays them.
 - **After 30 quiet seconds the browser is told to save memory (`MemoryUsageTargetLevel`), and an opening island takes that back.** Without it, a few minutes of constant use left the dock at 250 MB.
   Part of this is freed, part only leaves the RAM until it is needed. The price: the first opening after a rest starts after 64 to 104 ms instead of 32 to 72.
 - **The network part of the browser runs in its main process** (`NetworkServiceInProcess2`). The pages load nothing from the network, and it saves 4 MB.

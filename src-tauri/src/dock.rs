@@ -186,6 +186,7 @@ pub fn revive(app: &AppHandle<Wry>) {
                 let _ = controller.SetIsVisible(true);
                 let _ = controller.NotifyParentWindowPositionChanged();
             }
+            log::info!("a page was told to draw itself anew");
         });
     }
 }

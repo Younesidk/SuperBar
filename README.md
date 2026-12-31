@@ -35,7 +35,7 @@ that is playing, the batteries of your Bluetooth devices, the network, sound and
   several windows split it. Rest the pointer on an app to see its windows live.
 - **Islands leave when they have nothing to say.** No music, no music island.
 - **Your taskbar always comes back.** When SuperBar closes, is killed or crashes, Windows' own taskbar returns: after a
-  quarter of a second when it is killed, after about a second when only the page behind the dock crashes.
+  second or two when it is killed, after about a second when only the page behind the dock crashes.
 
 Drag an island or an app to move it. Right-click an app for its windows and actions, or an empty part of the apps
 island for the **Control Center**, where every setting is. Changes show at once; there is no Save button.
