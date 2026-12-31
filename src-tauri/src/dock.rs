@@ -177,8 +177,8 @@ pub fn set_region(window: HWND, rects: &[Rect], scale: f64) {
 
 /// WebView2 sometimes stops painting after sleep. Hiding and showing its controller makes it start over.
 pub fn revive(app: &AppHandle<Wry>) {
-    for (_, window) in app.webview_windows() {
-        let _ = window.with_webview(|webview| {
+    for (label, window) in app.webview_windows() {
+        let _ = window.with_webview(move |webview| {
             // SAFETY: called by Tauri on the UI thread, where the controller lives.
             unsafe {
                 let controller = webview.controller();
@@ -186,7 +186,7 @@ pub fn revive(app: &AppHandle<Wry>) {
                 let _ = controller.SetIsVisible(true);
                 let _ = controller.NotifyParentWindowPositionChanged();
             }
-            log::info!("a page was told to draw itself anew");
+            log::info!("{label}: told to draw itself anew");
         });
     }
 }
