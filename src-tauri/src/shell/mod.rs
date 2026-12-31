@@ -7,13 +7,14 @@ mod appbar;
 pub mod flyouts;
 pub mod keys;
 pub mod monitor;
+mod wake;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -37,6 +38,7 @@ use crate::hub::Hub;
 use crate::taskbar;
 use appbar::AppBar;
 use monitor::Monitor;
+use wake::{Answer, Power, Wake};
 
 pub const CLASS_NAME: PCWSTR = w!("SuperBar.Shell");
 
@@ -49,12 +51,15 @@ const WM_APPBAR: u32 = WM_APP + 2;
 const WM_SECOND_START: u32 = WM_APP + 3;
 /// Sent by `SuperBar.exe --restore-taskbar`: let go of the taskbar for good.
 const WM_RELEASE_TASKBAR: u32 = WM_APP + 4;
+/// The screen went off (0), on (1) or dim (2).
+const WM_SCREEN: u32 = WM_APP + 5;
 
 const TIMER_DISPLAY: usize = 1;
 const TIMER_PEEK: usize = 2;
 const TIMER_GUARD: usize = 3;
 const TIMER_GIVE_BACK: usize = 4;
 const TIMER_REST: usize = 5;
+const TIMER_WAKE: usize = 6;
 /// Nobody opened an island for this long: the pages can let go of what they kept ready.
 const REST_AFTER_MS: u32 = 30_000;
 const GUARD_STEP_MS: u32 = 100;
@@ -90,7 +95,7 @@ pub enum ShellEvent {
     SettingChanged {
         section: String,
     },
-    /// Back from sleep.
+    /// Back from sleep, or the screen is back on. Once per wake-up.
     Resumed,
     /// A fullscreen app or the lock screen covers everything (true), or no longer does (false).
     Suspended(bool),
@@ -134,6 +139,8 @@ pub struct ShellState {
     shell_says_fullscreen: bool,
     fullscreen: bool,
     locked: bool,
+    wake: Wake,
+    power: wake::Registrations,
     island_open: bool,
     on_second_start: Option<Box<dyn Fn() + Send>>,
     on_session_end: Option<Box<dyn Fn() + Send>>,
@@ -325,6 +332,8 @@ fn run_thread(hub: Hub, slot: &AtomicIsize, ready: &std::sync::mpsc::Sender<Resu
             shell_says_fullscreen: false,
             fullscreen: false,
             locked: false,
+            wake: Wake::default(),
+            power: wake::register(window, WM_SCREEN),
             island_open: false,
             on_second_start: None,
             on_session_end: None,
@@ -513,12 +522,17 @@ impl ShellState {
                 self.start_timer(TIMER_DISPLAY, DISPLAY_QUIET_MS);
                 false
             }
-            WM_POWERBROADCAST if matches!(w.0 as u32, PBT_APMRESUMEAUTOMATIC | PBT_APMRESUMESUSPEND) => {
-                log::info!("resumed from sleep");
-                // Displays may come back in a different mode, and a moment later than this message.
-                self.start_timer(TIMER_DISPLAY, DISPLAY_QUIET_MS);
-                self.emit(&ShellEvent::Resumed);
+            WM_POWERBROADCAST => {
+                if let Some(power) = Power::from_broadcast(w.0 as u32) {
+                    self.power_changed(power);
+                }
                 false
+            }
+            WM_SCREEN => {
+                if let Some(power) = Power::from_screen(w.0 as u32) {
+                    self.power_changed(power);
+                }
+                true
             }
             WM_WTSSESSION_CHANGE => {
                 match w.0 as u32 {
@@ -532,6 +546,7 @@ impl ShellState {
                 self.stop_timer(w.0);
                 match w.0 {
                     TIMER_DISPLAY => self.display_changed(),
+                    TIMER_WAKE => self.woke_up(),
                     TIMER_PEEK => self.end_peek(),
                     TIMER_GUARD => self.guard_tick(),
                     TIMER_REST => self.emit(&ShellEvent::AtRest(true)),
@@ -680,6 +695,30 @@ impl ShellState {
         self.place(false);
         self.publish();
         self.emit(&ShellEvent::DisplayChanged);
+    }
+
+    fn power_changed(&mut self, power: Power) {
+        let said = match power {
+            Power::Sleeps => "the PC goes to sleep",
+            Power::Woke => "the PC woke up",
+            Power::ScreenOff => "the screen is off",
+            Power::ScreenOn => "the screen is on",
+        };
+        match self.wake.hear(power, Instant::now()) {
+            Answer::Nothing => log::info!("power: {said}"),
+            Answer::WokeUp(wait) => {
+                log::info!("power: {said}, wake-up steps follow");
+                self.start_timer(TIMER_WAKE, wait.as_millis() as u32);
+            }
+            Answer::Known(ago) => log::info!("power: {said}, wake-up steps already ran {} ms ago", ago.as_millis()),
+        }
+    }
+
+    fn woke_up(&mut self) {
+        self.wake.handled(Instant::now());
+        log::info!("resumed: running the wake-up steps");
+        self.display_changed();
+        self.emit(&ShellEvent::Resumed);
     }
 
     fn app_bar_message(&mut self, notification: u32, l: isize) {
@@ -1016,6 +1055,7 @@ impl ShellState {
                 let _ = UnhookWinEvent(hook);
             }
             let _ = WTSUnRegisterSessionNotification(self.window);
+            self.power.unregister();
             let _ = DeregisterShellHookWindow(self.window);
         }
     }
@@ -1030,7 +1070,7 @@ mod tests {
         for message in [WM_DISPLAYCHANGE, WM_DPICHANGED, WM_POWERBROADCAST, WM_WTSSESSION_CHANGE, WM_HOTKEY] {
             assert!(can_wait(message));
         }
-        for message in [WM_APPBAR, WM_SECOND_START, WM_RELEASE_TASKBAR, 0xC123] {
+        for message in [WM_APPBAR, WM_SECOND_START, WM_RELEASE_TASKBAR, WM_SCREEN, 0xC123] {
             assert!(can_wait(message));
         }
         // What these point to is gone later, or they come again.
