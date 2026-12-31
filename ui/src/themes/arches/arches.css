@@ -1,0 +1,258 @@
+/* Stone. What stands in it has a round head and flat feet, like an arch. */
+[data-theme='arches'] {
+  --r: 14px 14px 2px 2px;
+  --r-s: 10px 10px 2px 2px;
+  --elevation: none;
+
+  /* ---- the stone answers the pointer, all of it ---- */
+  & [data-part='row']::before {
+    content: none;
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:hover) > [data-part='surface'] {
+    --stone: var(--surface-raised);
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:active) > [data-part='surface'] {
+    --stone: var(--seat);
+  }
+
+  & [data-part='row']:has(> .hit:hover) [data-part='leaf'] i {
+    background: var(--surface);
+  }
+
+  /* ---- the deck between two islands: whoever is behind the other goes on behind it ---- */
+  /* The next one in the page is in front of this one, unless this one is open. */
+  & .arches-far.l,
+  & .open:not(:has(+ .open)) > [data-part='surface'] .arches-far.r,
+  &:has(.held) .arches-far {
+    display: none;
+  }
+
+  &:not(:has(.held)) .open + [data-island]:not(.open) > [data-part='surface'] .arches-far.l {
+    display: inline;
+  }
+
+  /* Down to the ground: a pointer thrown at the edge of the screen has to hit. */
+  & .hit {
+    bottom: -20px;
+    border-radius: 6px 6px 0 0;
+  }
+
+  & .hit:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* ---- apps: the button is the bay, from the ground to the top of what stands on it ---- */
+  & :is([data-part='app'], [data-part='more'], [data-part='start']) {
+    --up: 3px;
+
+    top: calc(-1 * var(--up));
+    height: calc(72px + var(--up));
+    border-radius: 0;
+
+    /* The stones around its arch show it. */
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  & [data-pose='attention'] {
+    --up: 12px;
+  }
+
+  & [data-pose='focused'] {
+    --up: 14px;
+  }
+
+  & [data-windows] {
+    --up: 16px;
+  }
+
+  & [data-windows][data-pose='attention'] {
+    --up: 25px;
+  }
+
+  & [data-windows][data-pose='focused'] {
+    --up: 27px;
+  }
+
+  & [data-part='start'] {
+    position: absolute;
+    left: 0;
+  }
+
+  & :is([data-part='icon'], [data-part='start'] [data-part='glyph']) {
+    translate: 0 var(--stand, 13px);
+    transition:
+      transform var(--spring-nudge),
+      translate var(--spring-slide);
+  }
+
+  & [data-pose='focused'] {
+    --stand: 6px;
+  }
+
+  & [data-carded] [data-part='app']:has(> .portal),
+  & [data-carded] :is([data-part='start'], [data-part='more']):has(> .portal) {
+    --stand: -8px;
+  }
+
+  & [data-part='app']:has(> .dragging) {
+    --stand: -48px;
+  }
+
+  & [data-part='badge'] {
+    top: auto;
+    right: 6px;
+    bottom: 8px;
+  }
+
+  /* ---- a name and the pictures of windows stand on the deck, under a deck of their own ---- */
+  /* In front of the small arches next door, or a long name would lose its beginning behind them. */
+  & [data-part='names']:has(> [data-part='name'][data-shown]) {
+    z-index: 3;
+  }
+
+  & [data-part='name'] {
+    border-top: 3px solid var(--accent-soft);
+    border-radius: 0;
+    background: var(--surface);
+    line-height: 26px;
+    transition:
+      transform var(--spring-nudge),
+      visibility 0s 200ms;
+  }
+
+  /* The deck does not hide it, one can look through the arches. */
+  & [data-part='name']:not([data-shown]) {
+    visibility: hidden;
+  }
+
+  & [data-part='name'][data-shown] {
+    transition: transform var(--spring-nudge);
+  }
+
+  & [data-part='windows'] {
+    border-top: 3px solid var(--accent-soft);
+    border-radius: 0;
+    background: var(--surface);
+
+    /* The cornice of a card. */
+    &::before,
+    &::after {
+      position: absolute;
+      top: -3px;
+      width: 10.5px;
+      height: 16px;
+      background: linear-gradient(var(--accent-soft) 3px, var(--surface) 0);
+      content: '';
+    }
+
+    &::before {
+      right: calc(100% - 0.5px);
+      clip-path: path('M10.5 0H0V6A10 10 0 0 1 10 16H10.5Z');
+    }
+
+    &::after {
+      left: calc(100% - 0.5px);
+      clip-path: path('M0 0H10.5V6A10 10 0 0 0 0.5 16H0Z');
+    }
+  }
+
+  /* ---- what stands in a row ---- */
+  & [data-part='art'] {
+    width: 44px;
+    height: 44px;
+    margin: 4px 0 4px 8px;
+    border-radius: 22px 22px 0 0;
+  }
+
+  & [data-part='cell'] {
+    height: 44px;
+  }
+
+  /* In a plate with a round head the words stand in the middle. */
+  & [data-island='load'] [data-part='cell'] {
+    justify-items: center;
+  }
+
+  & [data-part='cell'] [data-part='ground'] {
+    border-radius: 22px 22px 0 0;
+  }
+
+  & [data-part='leaf'] {
+    height: calc(44px * var(--k));
+  }
+
+  /* ---- cards ---- */
+  & [data-island]:not([data-island='apps']) > * > * > * > [data-part='card'] {
+    min-width: var(--arches-row, 0);
+    padding-inline: 29px;
+  }
+
+  /* A menu fills the wall it is on. */
+  & [data-island]:not([data-island='apps']) [role='menu'] {
+    width: max(248px, var(--arches-row, 0px) - 58px);
+  }
+
+  & [data-part='cover'] {
+    width: 228px;
+    height: 228px;
+    margin: 14px 0 14px 14px;
+    border-radius: 114px 114px 0 0;
+  }
+
+  & [data-part='sleeve'] {
+    width: 556px;
+    height: 256px;
+  }
+
+  & [data-part='times'] {
+    padding-bottom: 12px;
+  }
+
+  /* A figure on its way to its line passes in front of the plates of the other lines, never behind them. */
+  & :is([data-island='battery'], [data-island='load']) [data-part='card'] {
+    isolation: isolate;
+
+    & [data-fade='ground'] {
+      z-index: -1;
+    }
+  }
+
+  /* The list of apps comes a moment after the card. */
+  & [data-island='load'] [data-part='card'] li {
+    transition: opacity 80ms linear 20ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+
+  /* ---- the song: its keystone is what the hand holds ---- */
+  & [data-part='seek'] {
+    right: 3px;
+    bottom: -8px;
+    left: 3px;
+
+    /* Not into the buttons above it. */
+    & > * {
+      height: 24px;
+    }
+
+    & [data-part='rail'] {
+      display: none;
+    }
+
+    & [data-part='marker'] {
+      bottom: 3px;
+      left: -8px;
+      width: 16px;
+      height: 16px;
+      border-radius: 0;
+      clip-path: polygon(0 0, 100% 0, 76% 100%, 24% 100%);
+      transform-origin: 50% 100%;
+    }
+  }
+}

@@ -1,0 +1,272 @@
+/* A city. The rows are the ground floors; what an app is doing decides how high its icon lives. */
+[data-theme='skyline'] {
+  --r: 2px;
+  --r-s: 2px;
+  --elevation: none;
+
+  /* What everything is built of. The side away from the light is made of these two, wherever they are changed. */
+  & :is([data-part='surface'], .skyline-annexe, .skyline-house) {
+    --sky-wall: var(--surface);
+    --sky-cap: var(--accent-soft);
+    --sky-glass: var(--seat);
+    --sky-light: var(--accent);
+    --sky-front: var(--ink);
+    --sky-lamp: var(--seat-warm);
+    --sky-shade: color-mix(in oklab, var(--sky-wall), var(--seat) 45%);
+  }
+
+  /* By day light walls and deep roofs stand out from the sky. */
+  :root[data-mode='light'] & :is([data-part='surface'], .skyline-annexe, .skyline-house) {
+    --sky-cap: var(--accent);
+    --sky-shade: color-mix(in oklab, var(--sky-wall), var(--ink) 16%);
+  }
+
+  /* ---- houses ---- */
+  & .skyline-house {
+    &.start {
+      --sky-cap: var(--accent);
+    }
+
+    &.running {
+      --sky-wall: var(--accent-soft);
+      --sky-cap: var(--accent-mid);
+    }
+
+    &.focused {
+      --sky-wall: var(--seat-active);
+      --sky-cap: var(--accent);
+    }
+
+    &.attention:not(.more) {
+      --sky-wall: var(--seat-warm);
+      --sky-cap: var(--ink);
+      --sky-light: var(--ink);
+    }
+
+    &.attention.more {
+      --sky-cap: var(--seat-warm);
+    }
+
+    &.chosen:not(.carries) {
+      --sky-cap: var(--ink);
+    }
+  }
+
+  /*
+   * At night a house with its lights on is the bright one. By day it is the white one, an empty one has no colour, and
+   * the tower in front is the dark one between them, light inside.
+   */
+  :root[data-mode='light'] & .skyline-house {
+    &.running {
+      --sky-wall: var(--surface);
+      --sky-cap: var(--accent);
+    }
+
+    &.closed:not(.start) {
+      --sky-wall: var(--seat);
+      --sky-cap: color-mix(in oklab, var(--seat), var(--ink) 24%);
+      --sky-glass: var(--sky-cap);
+    }
+
+    &.focused:not(.more) {
+      --sky-wall: var(--accent);
+      --sky-cap: var(--ink);
+      --sky-light: var(--surface);
+      --sky-front: var(--surface);
+    }
+
+    &.attention.more {
+      --sky-cap: var(--seat-warm);
+    }
+
+    &.chosen:not(.carries) {
+      --sky-cap: var(--ink);
+    }
+  }
+
+  /* A card stands in front of the houses, and the one that carries it goes up behind it. */
+  & [data-island='apps'] > [data-part='row'] {
+    z-index: -1;
+  }
+
+  /* ---- the icon takes the lift, which its house tells it ---- */
+  & [data-part='app'],
+  & [data-part='more'],
+  & [data-part='start'] {
+    & :is([data-part='icon'], [data-part='glyph'], [data-part='badge']) {
+      translate: 0 var(--lift);
+      transition: transform var(--spring-nudge);
+    }
+  }
+
+  & [data-part='badge'] {
+    right: 5px;
+  }
+
+  /* The capital of a house that carries a card stands out over its neighbours. */
+  & :is([data-part='app'], [data-part='more'], [data-part='start']):has(> .carries) {
+    z-index: 1;
+  }
+
+  /* The whole house answers the hand, together with its icon. Picked up, there is air under it. */
+  & :is([data-part='app'], [data-part='more'], [data-part='start']) {
+    &:hover .skyline-house {
+      translate: 0 -3px;
+    }
+
+    &:active .skyline-house {
+      translate: 0 1px;
+    }
+
+    & .skyline-house.dragging {
+      translate: 0 -6px;
+    }
+
+    &:focus-visible {
+      outline: none;
+
+      & > :is([data-part='icon'], [data-part='glyph']) {
+        border-radius: 2px;
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  :root[data-mode='light'] & [data-pose='focused']:focus-visible > [data-part='icon'] {
+    outline-color: var(--surface);
+  }
+
+  /* An icon has its own walls around it: the one beside it does not get out of the way. */
+  & [data-part='app']:hover + [data-part='app'] [data-part='icon'],
+  & [data-part='app']:has(+ [data-part='app']:hover) [data-part='icon'] {
+    transform: none;
+  }
+
+  /* ---- a sign on the roof: the name of an app ---- */
+  & [data-part='names'] {
+    z-index: -1;
+    clip-path: inset(-100vh -100vw -13px);
+  }
+
+  & [data-part='name']:not([data-shown]) {
+    visibility: hidden;
+    transition:
+      transform var(--spring-nudge),
+      visibility 0s linear 180ms;
+  }
+
+  & [data-part='name'] {
+    bottom: -13px;
+    padding-bottom: 13px;
+    background:
+      linear-gradient(var(--accent-soft) 0 0) 0 0 / 100% 29px no-repeat,
+      linear-gradient(90deg, var(--ink-soft) 3px, #0000 0 calc(100% - 3px), var(--ink-soft) 0) 50% 100% / 31px 13px no-repeat;
+  }
+
+  /* ---- the large buildings answer the hand with all of their front ---- */
+  & [data-part='row']::before {
+    display: none;
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:hover) > [data-part='surface'] {
+    --sky-wall: var(--surface-raised);
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:active) > [data-part='surface'] {
+    --sky-wall: var(--seat);
+  }
+
+  & .hit {
+    outline-offset: -4px;
+
+    /* Roofs, towers and the crane are part of the building. */
+    &::after {
+      position: absolute;
+      inset: auto 0 100%;
+      height: 44px;
+      content: '';
+    }
+  }
+
+  /* ---- a silo is full up to its dome ---- */
+  & [data-island='battery'] [data-part='ground'] {
+    top: -11px;
+    border-radius: 22px 22px 2px 2px / 12px 12px 2px 2px;
+  }
+
+  /* ---- the clock tower ---- */
+  & [data-part='leaf'] {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 12px;
+    gap: 0;
+
+    /*
+     * The day and the date stand side by side under the time. They are two lines, so they become two columns: both end
+     * at the right, which leaves only the gap between them. What is empty before the shorter one does not count, and the
+     * building measures how much that is.
+     */
+    & > :last-child:not(i, :nth-child(2)) {
+      margin-left: calc(var(--sky-day, 1.1) * -1em);
+      column-count: 2;
+      column-gap: 8px;
+      orphans: 1;
+      text-align: right;
+      widows: 1;
+    }
+  }
+
+  & [data-part='row'] [data-part='leaf'] {
+    margin: 0 10px 0 12px;
+    translate: 0 -15px;
+
+    /* The tower has a front of its own, from under its roof to the ground, like a silo. */
+    & > i {
+      top: -10px;
+      bottom: -15px;
+    }
+  }
+
+  & [data-part='foot'] > :last-child {
+    position: absolute;
+    right: 10px;
+    bottom: calc(100% + 1px);
+  }
+
+  & [data-island='system'] {
+    --card-reach: 80px;
+  }
+
+  /* ---- the song ---- */
+  & [data-island='music'] {
+    --card-reach: 24px;
+  }
+
+  & [data-part='cover'] {
+    position: relative;
+    z-index: 1;
+  }
+
+  & [data-part='seek'] {
+    top: -20px;
+    right: 16px;
+    bottom: auto;
+    left: 14px;
+    transform-origin: 0 0;
+
+    /* The windows on the wall behind it already say how far the song is. */
+    & [data-part='rail'] {
+      display: none;
+    }
+
+    & [data-part='marker'] {
+      bottom: 12px;
+      left: -4px;
+      width: 8px;
+      height: 16px;
+      border-radius: 0;
+      background: var(--ink);
+    }
+  }
+}

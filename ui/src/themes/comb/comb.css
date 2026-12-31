@@ -1,0 +1,350 @@
+/* Tiles. One gap, one angle, flat colours. */
+[data-theme='comb'] {
+  /* Both corners of a side are cut at 60 degrees, and what is lower than 45 px is pointed. */
+  --r: 13px / 22.52px;
+  --r-s: 13px / 22.52px;
+  /* Pointed at any height: too large to fit, so the browser makes it smaller and keeps the angle. */
+  --point: 600px / 1039.2px;
+  --row-radius: var(--point);
+  --row-corner: bevel;
+
+  & [data-island] * {
+    corner-shape: bevel;
+  }
+
+  /* From the edge of an island's box to the edge of its card, as in sheet.ts. */
+  & [data-island] {
+    --edge: 16px;
+
+    &:has(> [data-part='surface'] > .up) {
+      --edge: -8px;
+    }
+  }
+
+  /* ---- the tile itself answers the pointer ---- */
+  & [data-part='row']::before {
+    content: none;
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:hover) > [data-part='surface'] {
+    --comb-tile: var(--surface-raised);
+  }
+
+  & [data-island]:has(> [data-part='row'] > .hit:active) > [data-part='surface'] {
+    --comb-tile: var(--seat);
+  }
+
+  & .hit:focus-visible {
+    outline-offset: -2px;
+  }
+
+  & [data-part='row']:has(> .hit:hover) [data-part='leaf'] i {
+    background: var(--surface);
+  }
+
+  /* ---- apps: the button is the cell, and goes up and down with it ---- */
+  & :is([data-part='app'], [data-part='more'], [data-part='start']) {
+    width: 60px !important;
+    border-radius: var(--point);
+    transition:
+      transform var(--spring-slide),
+      translate var(--spring-slide);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  & :is([data-part='app'], [data-part='more']) {
+    margin-left: -6px;
+  }
+
+  & :is([data-part='app'], [data-part='more'], [data-part='start']):has(> .comb-cell.up) {
+    translate: 0 -28px;
+  }
+
+  & [data-part='apps'][data-carded] :is([data-part='app'], [data-part='more'], [data-part='start']):has(> .comb-cell.up.chosen) {
+    translate: 0 -42px;
+  }
+
+  /* From one app to another without closing: the one goes back to its place, and then the other comes up. See meeting.ts. */
+  & [data-part='apps'][data-carded] :is([data-part='app'], [data-part='more'], [data-part='start']):has(> .comb-cell.up) {
+    transition: translate 60ms cubic-bezier(0.333, 0, 0.667, 0.333);
+
+    &:has(> .chosen) {
+      transition: translate 60ms cubic-bezier(0.333, 0.667, 0.667, 1) 60ms;
+    }
+  }
+
+  /* It comes up into the pictures of its windows as well, and the mouse still finds it in its place. */
+  & [data-part='apps'][data-spread] [data-part='app']:has(> .comb-cell.up.chosen) {
+    translate: 0 -36px;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--point);
+      corner-shape: bevel;
+      content: '';
+      translate: 0 8px;
+    }
+  }
+
+  & [data-part='app']:has(> .comb-cell.dragging) {
+    translate: 0 -40px;
+    transition: translate var(--spring-slide);
+  }
+
+  & :is([data-part='icon'], [data-part='badge'], [data-part='glyph']) {
+    pointer-events: none;
+  }
+
+  & [data-part='badge'] {
+    top: 4px;
+    right: 10px;
+  }
+
+  /* Under the hand the tile gets lighter, and it gives way when it is pressed. Its neighbours lie still. */
+  & [data-part='apps'] :is([data-part='app'], [data-part='more'], [data-part='start']) {
+    &:hover {
+      --comb-frame: var(--surface-raised);
+      --comb-seat: color-mix(in srgb, var(--seat), var(--surface-raised));
+      --comb-tile: var(--surface-raised);
+    }
+
+    &:active > .comb-cell:not(.dragging) > :not(.comb-tooth) {
+      scale: 0.94;
+    }
+
+    & :is([data-part='icon'], [data-part='glyph'] svg) {
+      transform: none !important;
+    }
+
+    /* Inside of the tile: outside there is only the gap. */
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible > .comb-cell::after {
+      position: absolute;
+      inset: 7px 8.1px;
+      border: 2px solid var(--focus);
+      border-radius: var(--point);
+      corner-shape: bevel;
+      content: '';
+    }
+  }
+
+  /* An app that has come up into its card can still be clicked there. */
+  & [data-island='apps'] > [data-part='row'] {
+    z-index: 1;
+  }
+
+  /* ---- a name is the next tile on top of the app ---- */
+  & [data-part='name'] {
+    min-width: 80px;
+    padding: 0 18px;
+    border-radius: var(--point);
+    background: var(--surface);
+    opacity: 0;
+    text-align: center;
+    transform: translateY(-8px);
+    transition:
+      opacity 80ms linear,
+      transform var(--spring-nudge);
+
+    &[data-shown] {
+      opacity: 1;
+      transform: none;
+      transition:
+        opacity 80ms linear,
+        transform var(--spring-nudge),
+        translate var(--spring-nudge);
+    }
+  }
+
+  & [data-spread] .chosen .comb-tooth,
+  & [data-part='apps']:has([data-part='name'][data-shown]) [data-part='app']:hover .comb-tooth {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The lower edge of the pictures is broader, and cut out around an app of the upper row. */
+  & [data-part='names'] {
+    bottom: calc(var(--row) + var(--app-top) - 8px);
+  }
+
+  & [data-spread]:has(.comb-cell.up.chosen) [data-part='names'] {
+    clip-path: polygon(
+      -100vw -100vh,
+      100vw -100vh,
+      100vw 100%,
+      calc(var(--comb-at) + 21.94px) 100%,
+      calc(var(--comb-at) + 17.32px) calc(100% - 8px),
+      calc(var(--comb-at) - 17.32px) calc(100% - 8px),
+      calc(var(--comb-at) - 21.94px) 100%,
+      -100vw 100%
+    );
+  }
+
+  & [data-part='windows'] {
+    padding-bottom: 8px;
+    border-radius: 11.7px / 20.26px;
+    background: var(--surface);
+  }
+
+  /* The row lies above the card, for the app that comes up into it. So the pictures make room for what is on the card. */
+  & [data-carded] [data-part='windows'] {
+    opacity: 0;
+    transition: opacity 50ms linear;
+  }
+
+  & [aria-label='Windows'] > li {
+    border-radius: 10px / 17.32px;
+
+    /* The live pictures are rectangles. A little smaller, they stay inside of the cut corners. */
+    & .frame {
+      scale: 0.96;
+    }
+  }
+
+  /* ---- what lies in a row ---- */
+  & [data-part='art'] {
+    width: 60px;
+    height: var(--row);
+    margin: 0;
+    border-radius: var(--point);
+  }
+
+  & [data-part='cell'] {
+    height: 44px;
+  }
+
+  & [data-island='battery'] [data-part='cell'] {
+    width: 51px;
+  }
+
+  & [data-island='load'] [data-part='cell'] {
+    width: 66px;
+    justify-items: center;
+  }
+
+  & [data-part='ground'],
+  & [data-part='leaf'] i {
+    border-radius: var(--point);
+  }
+
+  & [data-part='leaf'] {
+    height: calc(44px * var(--k));
+  }
+
+  /*
+   * ---- cards ----
+   * What is on a card is cut off with the corners of its tile while it opens and closes. One box for each corner that
+   * moves, see `clipped` in theme.ts: the one around `outer`, `outer` and `inner`.
+   *
+   * Where a box cuts through the shape of one inside it, a hairline is left of what that one takes away. So the
+   * innermost box makes each cut, and the ones around it reach 12 px further, along the same slanted line.
+   */
+  & [data-island]:not([data-island='apps']) {
+    & > .cutter {
+      position: absolute;
+      bottom: 0;
+      left: -8px;
+      width: calc(var(--card-w, 0px) + 40px);
+      height: calc(var(--card-h, 0px) + 12px);
+      border-top-left-radius: 29.93px 51.84px;
+      overflow: clip;
+      pointer-events: none;
+    }
+
+    & .outer {
+      left: 0;
+      border-top-right-radius: 35px 60.62px;
+    }
+
+    /* It reaches 8 px below the card, and so does its corner. */
+    & .inner {
+      margin-right: 12px;
+      border-bottom-right-radius: 27.62px 47.84px;
+      overflow: clip;
+    }
+
+    &:has(> [data-part='surface'] > .up) .inner {
+      padding-right: 8px;
+    }
+  }
+
+  /* On an app there are two that move, and this one is 8 px larger than the card. */
+  & [data-island='apps'] {
+    & > .cutter {
+      border-bottom-right-radius: 31px 53.69px;
+    }
+
+    & .outer {
+      border-top-right-radius: 23px 39.84px;
+    }
+  }
+
+  & [data-part='card'] {
+    padding-inline: calc(var(--edge) + 10px);
+  }
+
+  & [data-island='apps'] [data-part='card'] {
+    padding: 0 8px;
+  }
+
+  /* A long list ends before the cut corners do. */
+  & [data-part='card']:has(.name-row) {
+    padding-block: 10px;
+  }
+
+  /* ---- the song: its cover is the end of the tile, and the lit side is what is played ---- */
+  & [data-part='card']:has([data-part='sleeve']) {
+    padding: 0;
+  }
+
+  & [data-part='sleeve'] {
+    width: 568px;
+    height: 248px;
+    margin-inline: var(--edge);
+  }
+
+  & [data-part='cover'] {
+    width: 248px;
+    height: 248px;
+    margin: 0;
+    border-radius: 23px / 39.84px;
+  }
+
+  & [data-part='times'] {
+    padding-bottom: 8px;
+  }
+
+  & [data-part='seek'] {
+    top: 0;
+    right: 21px;
+    bottom: auto;
+    left: 230px;
+
+    & [role='slider'] {
+      height: 18px;
+    }
+
+    & [data-part='rail'] {
+      display: none;
+    }
+
+    & [data-part='marker'] {
+      top: 0;
+      bottom: auto;
+      left: -3px;
+      width: 6px;
+      height: 14px;
+      border-radius: 0;
+      transform: skewX(30deg);
+      transform-origin: 50% 0;
+    }
+
+    &:is(:hover, :active) [data-part='marker'] {
+      transform: skewX(30deg) scaleY(1.3);
+    }
+  }
+}

@@ -1,0 +1,51 @@
+/* While a dock turns into another one: see change.svelte.ts. */
+.scope[data-changing],
+.scope[data-changing] *,
+.scope[data-changing] ::before,
+.scope[data-changing] ::after {
+  transition: none !important;
+}
+
+/* The dock as it was. */
+.scope.ghost {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 0;
+  pointer-events: none;
+}
+
+.scope.ghost.bare :is(.row, .cutter) {
+  visibility: hidden;
+}
+
+/* What the theme draws under the apps. */
+.scope.ghost.bare :is([data-part='start'], [data-part='app'], [data-part='more']) {
+  visibility: visible;
+}
+
+.scope.ghost.bare :is([data-part='start'], [data-part='app'], [data-part='more']) > [data-part] {
+  visibility: hidden;
+}
+
+/* What the new theme draws comes when the sheet has its shape. */
+.scope[data-appearing] :is([data-part='surface'], [data-part='backdrop']),
+.scope[data-appearing] :is([data-part='start'], [data-part='app'], [data-part='more']) > :not([data-part]),
+.scope[data-appearing] :is([data-part='row'], [data-part='start'], [data-part='app'], [data-part='more'])::before,
+.scope[data-appearing] :is([data-part='row'], [data-part='start'], [data-part='app'], [data-part='more'])::after {
+  animation: appear var(--appear) backwards !important;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The one sheet that takes on the new shape. */
+.melt {
+  position: absolute;
+  left: 0;
+  filter: drop-shadow(0 2px 5px var(--shadow));
+  pointer-events: none;
+}

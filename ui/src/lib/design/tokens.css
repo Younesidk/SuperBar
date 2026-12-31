@@ -1,0 +1,119 @@
+/*
+ * The design system as CSS variables. docs/DESIGN.md explains how to use them.
+ *
+ * The colours below are only what the first frame shows. At run time `palette(seed, mode)` writes
+ * the same names onto the root element, coloured by the wallpaper.
+ */
+
+:root {
+  /* generated:dark */
+  --surface: #31362a;
+  --surface-raised: #404638;
+  --seat: #151910;
+  --seat-active: #5b723b;
+  --seat-level: #3f4d2c;
+  --seat-warm: #e86a34;
+  --seat-low: #9b6200;
+  --low: #f8b734;
+  --ink: #f1f5ed;
+  --ink-soft: #b0b7a7;
+  --line: rgb(241 245 237 / 0.13);
+  --accent: #bed99d;
+  --accent-ink: #111905;
+  --accent-soft: #505e3f;
+  --accent-mid: #7e9167;
+  --ok: #78d694;
+  --warn: #f8ab4f;
+  --danger: #ffa098;
+  --danger-ink: #1e1311;
+  --highlight: rgb(255 255 255 / 0.1);
+  --seat-shade: rgb(1 2 0 / 0.4);
+  --shadow: rgb(1 2 0 / 0.5);
+  --shadow-near: rgb(1 2 0 / 0.4);
+  --focus: #f1f5ed;
+  /* end:dark */
+
+  /* Type. Outfit for words, Hack for anything that changes while you look at it. */
+  --font-ui: Outfit, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
+  --font-figure: Hack, 'Cascadia Mono', Consolas, monospace;
+
+  --type-note: 400 12px/16px var(--font-ui);
+  --type-body: 400 14px/20px var(--font-ui);
+  --type-label: 500 14px/20px var(--font-ui);
+  --type-title: 500 18px/24px var(--font-ui);
+  --type-display: 600 28px/32px var(--font-ui);
+
+  --type-figure-s: 400 12px/16px var(--font-figure);
+  --type-figure: 400 15px/20px var(--font-figure);
+  --type-figure-l: 400 22px/24px var(--font-figure);
+  --type-figure-xl: 400 48px/48px var(--font-figure);
+
+  /* Space. Everything sits on a 4 px grid. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* The dock. A theme may change these. */
+  --row: 56px;
+  /* Corners of what lies on an island: plates and buttons, and smaller things. */
+  --r: 3px;
+  --r-s: 2px;
+  --dock-margin: 12px;
+  --target: 32px;
+
+  /* Depth: one shadow with a contact edge, one pixel of light, one recess. */
+  --elevation: 0 1px 2px var(--shadow-near), 0 10px 24px -6px var(--shadow);
+  --recess: inset 0 1px 2px var(--seat-shade), 0 1px 0 var(--highlight);
+
+  /* Motion: the named springs of spring.ts as easings, for plain transitions. */
+  /* generated:springs */
+  --spring-open: 336ms linear(0, 0.0033, 0.0128, 0.0273, 0.0463, 0.069, 0.0947, 0.1229, 0.153, 0.1846, 0.2173, 0.2507, 0.2846, 0.3185, 0.3524, 0.3859, 0.419, 0.4514, 0.4831, 0.5138, 0.5437, 0.5725, 0.6002, 0.6268, 0.6523, 0.6766, 0.6998, 0.7219, 0.7427, 0.7625, 0.7812, 0.7988, 0.8153, 0.8309, 0.8454, 0.859, 0.8717, 0.8836, 0.8946, 0.9048, 0.9143, 0.923, 0.9311, 0.9386, 0.9454, 0.9517, 0.9575, 0.9627, 0.9675, 0.9719, 0.9759, 0.9795, 0.9827, 0.9856, 0.9883, 0.9906, 0.9927, 0.9946, 0.9962, 0.9977, 0.9989, 1, 1.001, 1.0018, 1.0025, 1.0031, 1.0036, 1.004, 1.0043, 1.0046, 1.0048, 1.0049, 1.005, 1.005, 1.005, 1.005, 1.0049, 1.0048, 1.0047, 1.0046, 1.0045, 1.0043, 1.0042, 1.004, 1);
+  --spring-close: 282ms linear(0, 0.0055, 0.0204, 0.0428, 0.0709, 0.1034, 0.139, 0.1767, 0.2158, 0.2556, 0.2955, 0.335, 0.3739, 0.4118, 0.4485, 0.4839, 0.5179, 0.5503, 0.5811, 0.6104, 0.6381, 0.6642, 0.6887, 0.7118, 0.7334, 0.7536, 0.7725, 0.7901, 0.8065, 0.8217, 0.8359, 0.849, 0.8611, 0.8724, 0.8828, 0.8924, 0.9013, 0.9095, 0.917, 0.924, 0.9304, 0.9363, 0.9417, 0.9467, 0.9512, 0.9554, 0.9593, 0.9628, 0.966, 0.969, 0.9717, 0.9742, 0.9765, 0.9785, 0.9804, 0.9822, 0.9837, 0.9852, 0.9865, 0.9877, 0.9888, 0.9898, 0.9907, 0.9916, 0.9923, 0.993, 0.9937, 0.9942, 0.9948, 0.9952, 0.9957, 1);
+  --spring-slide: 249ms linear(0, 0.0037, 0.0141, 0.0302, 0.0509, 0.0755, 0.1031, 0.1332, 0.1652, 0.1985, 0.2327, 0.2674, 0.3023, 0.3372, 0.3717, 0.4057, 0.439, 0.4715, 0.503, 0.5334, 0.5628, 0.591, 0.618, 0.6438, 0.6684, 0.6918, 0.714, 0.7349, 0.7547, 0.7734, 0.7909, 0.8074, 0.8229, 0.8373, 0.8508, 0.8634, 0.8752, 0.8861, 0.8962, 0.9056, 0.9143, 0.9223, 0.9297, 0.9365, 0.9428, 0.9486, 0.9539, 0.9587, 0.9631, 0.9672, 0.9709, 0.9742, 0.9773, 0.98, 0.9825, 0.9848, 0.9868, 0.9887, 0.9903, 0.9918, 0.9931, 0.9943, 0.9953, 1);
+  --spring-nudge: 228ms linear(0, 0.0082, 0.0304, 0.0636, 0.1053, 0.1531, 0.2051, 0.2597, 0.3155, 0.3715, 0.4267, 0.4804, 0.532, 0.5812, 0.6276, 0.671, 0.7112, 0.7484, 0.7824, 0.8134, 0.8414, 0.8666, 0.889, 0.9089, 0.9265, 0.9419, 0.9552, 0.9667, 0.9765, 0.9849, 0.9919, 0.9976, 1.0023, 1.0061, 1.0091, 1.0113, 1.013, 1.0141, 1.0148, 1.0151, 1.0151, 1.0149, 1.0145, 1.014, 1.0133, 1.0125, 1.0117, 1.0109, 1.01, 1.0092, 1.0084, 1.0075, 1.0068, 1.0061, 1.0054, 1.0047, 1.0041, 1);
+  /* end:springs */
+  --fade: 100ms linear;
+}
+
+:root[data-mode='light'] {
+  /* generated:light */
+  --surface: #ecf1e7;
+  --surface-raised: #fbfdfa;
+  --seat: #c9d1c1;
+  --seat-active: #9eb97e;
+  --seat-level: #b3c0a3;
+  --seat-warm: #da5e25;
+  --seat-low: #ecb33c;
+  --low: #e7a718;
+  --ink: #1c2017;
+  --ink-soft: #53574d;
+  --line: rgb(28 32 23 / 0.14);
+  --accent: #5b723b;
+  --accent-ink: #fafdf7;
+  --accent-soft: #bacba8;
+  --accent-mid: #889c6f;
+  --ok: #006531;
+  --warn: #7c4b00;
+  --danger: #9f2e2e;
+  --danger-ink: #fffbfa;
+  --highlight: rgb(255 255 255 / 0.9);
+  --seat-shade: rgb(39 42 36 / 0.18);
+  --shadow: rgb(39 42 36 / 0.26);
+  --shadow-near: rgb(39 42 36 / 0.18);
+  --focus: #1c2017;
+  /* end:light */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    /* generated:still */
+    --spring-open: 0ms linear;
+    --spring-close: 0ms linear;
+    --spring-slide: 0ms linear;
+    --spring-nudge: 0ms linear;
+    /* end:still */
+  }
+}

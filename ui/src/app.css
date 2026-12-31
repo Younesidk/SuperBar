@@ -1,0 +1,74 @@
+/* From weak to strong: what every page starts from, the islands, and outside of any layer the themes and the pages. */
+@layer base, widgets;
+@import './lib/design/fonts.css';
+@import './lib/design/tokens.css';
+
+@layer base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    height: 100%;
+    color: var(--ink);
+    font: var(--type-body);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    cursor: default;
+  }
+
+  body,
+  p,
+  h1,
+  h2,
+  h3,
+  ul,
+  figure {
+    margin: 0;
+    padding: 0;
+  }
+
+  ul {
+    list-style: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  button,
+  input {
+    color: inherit;
+    font: inherit;
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: inherit;
+    cursor: default;
+  }
+
+  img {
+    display: block;
+    -webkit-user-drag: none;
+  }
+
+  :focus {
+    outline: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* One line, cut with an ellipsis. */
+  .clip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

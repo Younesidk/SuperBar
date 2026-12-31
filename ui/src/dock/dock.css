@@ -1,0 +1,8 @@
+/* The page is as large as the window and never larger. The desktop shows wherever nothing is drawn. */
+html,
+body,
+#dock {
+  height: 100%;
+  overflow: hidden;
+  background: none;
+}
