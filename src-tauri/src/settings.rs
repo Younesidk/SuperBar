@@ -356,6 +356,15 @@ mod tests {
     }
 
     #[test]
+    fn a_switch_that_is_new_is_on_for_everyone() {
+        let dir = temp_dir("new-switch");
+        let text = br#"{"dock":{"hideTaskbar":true,"autoHide":true,"keyboardShortcut":false}}"#;
+        fs::write(dir.join("settings.json"), text).unwrap();
+        let dock = load(&dir).0.dock;
+        assert!(dock.number_keys && dock.auto_hide && !dock.keyboard_shortcut);
+    }
+
+    #[test]
     fn the_last_change_is_on_disk_after_a_flush() {
         let dir = temp_dir("flush");
         let store = Store::new(dir.clone(), Settings::default(), true);

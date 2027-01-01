@@ -263,6 +263,8 @@ pub struct DockSettings {
     pub start_with_windows: bool,
     /// Ctrl + Alt + D moves the keyboard focus to the dock.
     pub keyboard_shortcut: bool,
+    /// Windows + number opens the app at that position on the dock.
+    pub number_keys: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -451,6 +453,7 @@ impl Default for DockSettings {
             auto_hide: false,
             start_with_windows: false,
             keyboard_shortcut: true,
+            number_keys: true,
         }
     }
 }

@@ -13,6 +13,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
+/// Marks the keys we press ourselves, for our own keyboard hook.
+pub const OURS: usize = 0x5342_4B59;
+/// No key has this code and no app listens to it.
+const NO_KEY: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
+
 fn key(code: VIRTUAL_KEY, up: bool) -> INPUT {
     INPUT {
         r#type: INPUT_KEYBOARD,
@@ -20,6 +25,7 @@ fn key(code: VIRTUAL_KEY, up: bool) -> INPUT {
             ki: KEYBDINPUT {
                 wVk: code,
                 dwFlags: if up { KEYEVENTF_KEYUP } else { KEYBD_EVENT_FLAGS(0) },
+                dwExtraInfo: OURS,
                 ..Default::default()
             },
         },
@@ -86,6 +92,11 @@ pub fn chord(codes: &[VIRTUAL_KEY]) -> bool {
         log::warn!("windows refused a key press");
     }
     sent
+}
+
+/// Win comes up after a key that Windows never saw, and would open Start. This is a key it does see.
+pub fn keep_start_closed() {
+    chord(&[NO_KEY]);
 }
 
 /// Win + a letter, given as an upper-case ASCII letter.

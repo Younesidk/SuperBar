@@ -33,6 +33,8 @@ that is playing, the batteries of your Bluetooth devices, the network, sound and
 - **Six shapes to choose from:** Islands, Tide, Skyline, Facet, Arches and Comb. [Here they are](THEMES.md).
 - **You see what your apps are doing.** A running app sits in a seat, the app in front fills it with colour, and
   several windows split it. Rest the pointer on an app to see its windows live.
+- **Windows + number opens your apps**, as on the Windows taskbar: Windows + 1 is the first app on the dock, 0 the
+  tenth, and with Shift you get a new window.
 - **Islands leave when they have nothing to say.** No music, no music island.
 - **Your taskbar always comes back.** When SuperBar closes, is killed or crashes, Windows' own taskbar returns: after a
   second or two when it is killed, after about a second when only the page behind the dock crashes.
@@ -59,6 +61,8 @@ If it ever stays away, press Windows + R and run `"%LocalAppData%\SuperBar\curre
 - The dock is on one monitor, the one with the main taskbar. Other monitors keep Windows' own taskbar,
   which hides itself until you point at the edge while SuperBar runs.
 - Icons of other apps in the notification area stay in Windows' own window. The arrow in the system island opens it.
+- While an app with administrator rights is in front, Windows + number belongs to Windows and opens the apps pinned
+  there. Windows hides the keys from other apps then, and SuperBar does not ask for more rights.
 - Do not disturb is shown, but switched on Windows' settings page: apps have no supported way to switch it.
 
 ---
@@ -95,7 +99,7 @@ Data is in `%LocalAppData%\SuperBarIslands`: `settings.json`, `logs\` and the br
 | Folder | What it does |
 |---|---|
 | `src-tauri/src/` | owns all state: settings, colour, updates, the window and its region |
-| `src-tauri/src/shell/`, `taskbar.rs`, `watchdog.rs` | the app bar, fullscreen, keys, and hiding and restoring the Windows taskbar |
+| `src-tauri/src/shell/`, `taskbar.rs`, `watchdog.rs` | the app bar, fullscreen, keys (Windows + number too), and hiding and restoring the Windows taskbar |
 | `src-tauri/src/islands/<id>/` | where an island's facts come from. Events where Windows has them |
 | `ui/src/islands/<id>/` | what an island looks like, at rest and open |
 | `ui/src/lib/design/` | colours, type, springs, the card and how it opens. Rules: [docs/DESIGN.md](docs/DESIGN.md) |

@@ -51,6 +51,13 @@
         on={dock.keyboardShortcut}
         onchange={(keyboardShortcut) => set({ keyboardShortcut })}
       />
+      <Switch
+        icon="apps"
+        label="Open apps with Windows + number"
+        note={dock.hideTaskbar ? 'Add Shift for a new window.' : 'Works while the Windows taskbar is hidden.'}
+        on={dock.numberKeys}
+        onchange={(numberKeys) => set({ numberKeys })}
+      />
     </div>
   </Group>
 

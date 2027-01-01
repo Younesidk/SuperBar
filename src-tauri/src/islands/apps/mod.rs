@@ -111,6 +111,7 @@ impl Provider for Apps {
             ShellEvent::Hook { code, window } => shell.send(Event::Hook { code, window }),
             ShellEvent::Foreground { .. } => shell.send(Event::Front),
             ShellEvent::ExplorerRestarted => shell.send(Event::ExplorerRestarted),
+            ShellEvent::Number { index, new_window } => shell.send(Event::Number { index, new_window }),
             _ => {}
         });
         let state = remote.clone();
@@ -181,7 +182,14 @@ mod tests {
 
     #[test]
     fn the_shared_state_is_read_in_the_form_it_is_sent() {
-        let dock = DockState { width: 0.0, height: 0.0, scale: 1.0, taskbar_height: 48.0, suspended: false, replaces_taskbar: true };
+        let dock = DockState {
+            width: 0.0,
+            height: 0.0,
+            scale: 1.0,
+            taskbar_height: 48.0,
+            suspended: false,
+            replaces_taskbar: true,
+        };
         assert!(matches!(read_state(&sent(StateMessage::Dock(dock))), Some(Event::ReplacesTaskbar(true))));
         let settings = sent(StateMessage::Settings(Settings::default()));
         assert!(matches!(read_state(&settings), Some(Event::SettingsChanged)));

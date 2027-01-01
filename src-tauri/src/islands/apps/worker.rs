@@ -35,7 +35,9 @@ use super::identity::{Target, filled, find_pin, pin_key, pin_targets, window_key
 use super::looks::{Found, Job, Loader, Source, cache_file, forget_others, hash_name, tone_of};
 use super::pin_watch::PinWatch;
 use super::pins::{Change, follow_pin_order, is_shown};
-use super::rules::{Click, Front, Group, Look, Window, active_window, click, gets_button, group, hidden_pins, state};
+use super::rules::{
+    Click, Front, Group, Look, Window, active_window, click, gets_button, group, hidden_pins, numbered, state,
+};
 use super::sta;
 use super::taskband::{self, Reading};
 use super::{badges, desktop, icons, launch};
@@ -97,6 +99,11 @@ pub enum Event {
     LaunchFailed(String),
     Suspend(bool),
     Intent(AppsIntent),
+    /// Windows + number: the app at this position, counted from 0.
+    Number {
+        index: usize,
+        new_window: bool,
+    },
     Stop,
 }
 
@@ -293,6 +300,8 @@ struct Worker {
     active: Option<isize>,
     /// The order the user dragged the buttons into. Running apps are only in here, so theirs ends with the session.
     order: Vec<String>,
+    /// The order on the screen, as the page told it last.
+    seen: Vec<String>,
     looks: HashMap<String, Known>,
     badges: HashMap<isize, Badge>,
     /// `None` until we are told.
@@ -326,6 +335,7 @@ impl Worker {
             processes: HashMap::new(),
             active: None,
             order: Vec::new(),
+            seen: Vec::new(),
             looks: HashMap::new(),
             badges: HashMap::new(),
             replaces_taskbar: None,
@@ -422,7 +432,10 @@ impl Worker {
                     self.now();
                 }
             }
+            // Nothing the user did, and nothing to publish.
+            Event::Intent(AppsIntent::Seen { keys }) => self.seen = keys,
             Event::Intent(intent) => self.intent(intent),
+            Event::Number { index, new_window } => self.number(index, new_window),
             Event::Stop => {}
         }
     }
@@ -828,8 +841,8 @@ impl Worker {
                 self.order.clone_from(&keys);
                 self.change_pins(Change::Reorder { keys });
             }
-            // Handled before it gets here: pictures have nothing to do with pins and windows.
-            AppsIntent::ShowPreviews { .. } => {}
+            // Handled before they get here.
+            AppsIntent::ShowPreviews { .. } | AppsIntent::Seen { .. } => {}
             AppsIntent::PinFile => {
                 let remote = self.remote.clone();
                 sta::run("apps-pin-file", move || {
@@ -838,6 +851,13 @@ impl Worker {
                     }
                 });
             }
+        }
+    }
+
+    fn number(&mut self, index: usize, new_window: bool) {
+        let key = numbered(&self.seen, &self.groups(), index).map(str::to_owned);
+        if let Some(key) = key {
+            self.intent(if new_window { AppsIntent::NewWindow { key } } else { AppsIntent::Click { key } });
         }
     }
 

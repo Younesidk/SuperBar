@@ -70,7 +70,7 @@ const settings: Settings = {
     theme: query.get('theme') ?? 'islands',
     themeOptions: {},
   },
-  dock: { arrangement: pick('arrange', ['centre', 'spread']), hideTaskbar: true, autoHide: query.has('autohide'), startWithWindows: false, keyboardShortcut: true },
+  dock: { arrangement: pick('arrange', ['centre', 'spread']), hideTaskbar: true, autoHide: query.has('autohide'), startWithWindows: false, keyboardShortcut: true, numberKeys: true },
   islands: ['apps', 'music', 'battery', 'load', 'system'].map((id) => ({
     id,
     enabled: query.get('islands')?.split(',').includes(id) ?? (id !== 'load' || query.has('load')),
@@ -261,6 +261,9 @@ export function createMock(): Backend {
         break;
       case 'showPreviews':
         Object.assign((window as unknown as { mock: object }).mock, { previews: intent.previews });
+        return;
+      case 'seen':
+        Object.assign((window as unknown as { mock: object }).mock, { seen: intent.keys });
         return;
       default:
         console.info('mock', intent);

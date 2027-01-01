@@ -207,6 +207,16 @@
     void tick().then(() => el.focus());
   }
 
+  /** Windows + number counts what is in sight, and only this page knows that. */
+  let told = '';
+  $effect(() => {
+    if (drag) return;
+    const keys = [...shown, ...rest].map((item) => item.key);
+    if (keys.join('\n') === told) return;
+    told = keys.join('\n');
+    void send({ type: 'seen', keys });
+  });
+
   // ---- what the theme draws around the apps ----
   const isChosen = (item: AppItem) => (carded && chosen?.key === item.key) || pictured?.key === item.key;
   $effect.pre(() => {

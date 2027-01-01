@@ -95,6 +95,11 @@ pub enum AppsIntent {
     Reorder {
         keys: Vec<String>,
     },
+    /// What stands on the dock, from left to right, then what is behind "+N". Windows + number counts like this. Only the
+    /// page knows it: closed apps make room for running ones.
+    Seen {
+        keys: Vec<String>,
+    },
     /// Opens a file dialog and pins what is picked.
     PinFile,
     /// Live pictures of these windows, exactly there, and no others. An empty list takes them all away.
