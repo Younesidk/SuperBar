@@ -6,6 +6,7 @@
   import { wear } from '$lib/theme';
   import { trouble } from './change.svelte';
   import { deskColours, look } from './look.svelte';
+  import { settle } from './parts/settle';
   import { sectionAt, sections, type Section } from './sections';
 
   $effect.pre(() => {
@@ -52,7 +53,7 @@
   }
 </script>
 
-<svelte:window onhashchange={() => show(sectionAt(location.hash))} oncontextmenu={(event) => event.preventDefault()} />
+<svelte:window onhashchange={() => show(sectionAt(location.hash))} onresize={settle} oncontextmenu={(event) => event.preventDefault()} />
 
 <div class="drawer">
   <div
@@ -236,8 +237,8 @@
   }
 
   .page {
-    max-width: 892px;
-    padding: 6px 14px 40px;
+    max-width: var(--page);
+    padding: 6px var(--inset) 40px;
     margin: 0 auto;
   }
 
@@ -275,6 +276,24 @@
 
   .trouble button:hover {
     background: var(--seat);
+  }
+
+  @media (width >= 1240px) {
+    /*
+     * As wide as a tab is, however wide the drawer, and from the left like in a real one. The glyph of the first one
+     * stands right above the edge of the page.
+     */
+    .tabs {
+      --tab: 186px;
+
+      width: calc(var(--count) * (var(--tab) + var(--gap)) - var(--gap) + var(--clear));
+      margin: 0 0 0 max(0px, (100% - var(--page) - 28px) / 2);
+    }
+
+    .page {
+      padding-top: 14px;
+      padding-bottom: 24px;
+    }
   }
 
   @media (max-width: 860px) {

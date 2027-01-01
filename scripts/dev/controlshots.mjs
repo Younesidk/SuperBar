@@ -5,6 +5,9 @@
  *   node scripts/dev/controlshots.mjs <out folder> [name ...]     the named pictures, or all of them
  *   node scripts/dev/controlshots.mjs --check [name ...]          click everything, see that it really changed
  *
+ * A name that ends in * stands for all that begin like it: `'size *'` is every page at every size of a large window.
+ * PART=1/4 does every fourth one, so that several can run side by side.
+ *
  * SKETCHES=tide,ticket puts those sketches of the playground into the picker, next to the real themes.
  */
 import { chromium } from 'playwright-core';
@@ -27,6 +30,8 @@ const LOOK = {
 };
 const NORMAL = { width: 920, height: 660 };
 const SMALL = { width: 720, height: 520 };
+/** Maximised on the usual screens at 100 to 150 %, and half a screen. */
+const SIZES = { '1280': { width: 1280, height: 690 }, '1366': { width: 1366, height: 720 }, '1920': { width: 1920, height: 1032 }, '2560': { width: 2560, height: 1392 }, half: { width: 960, height: 1032 } };
 const SECTIONS = ['appearance', 'dock', 'islands', 'apps', 'updates', 'about'];
 
 /** Everything on the page about the looks, without scrolling. */
@@ -48,7 +53,47 @@ const phase = (value) => (page) =>
   }, value);
 const NOTES = '## 1.1.0\n- Window previews when you point at an app\n- The dock remembers its order on every monitor\n- Fixes a flicker after sleep';
 
+const LONG = Array.from({ length: 4 }, (_, i) => `## Part ${i + 1}\n${Array.from({ length: 6 }, (_, k) => `- **Thing ${k + 1}** does what it did before, only better, and says so in a sentence that is long enough to need a second line\n  - And this belongs to it`).join('\n')}`).join('\n\n');
+
+const PHASES = {
+  available: { name: 'available', version: '1.1.0', notes: NOTES },
+  long: { name: 'available', version: '1.10.10', notes: LONG },
+  downloading: { name: 'downloading', version: '1.1.0', notes: NOTES, percent: 56 },
+  ready: { name: 'ready', version: '1.1.0', notes: NOTES },
+  'no notes': { name: 'ready', version: '1.1.0', notes: null },
+  'up to date': { name: 'upToDate' },
+  idle: { name: 'idle' },
+  checking: { name: 'checking' },
+  failed: { name: 'failed', message: 'GitHub did not answer. Check your internet connection and try again.' },
+  'not installed': { name: 'notInstalled' },
+};
+
+/** What a page can look like besides the plain way: [section, query, act]. */
+const STATES = {
+  ...Object.fromEntries(SECTIONS.map((section) => [section, [section, '']])),
+  own: ['appearance', '', own],
+  'own ledge': ['appearance', 'theme=ledge', own],
+  'no music': ['appearance', 'scenario=quiet'],
+  spread: ['dock', 'arrange=spread'],
+  hides: ['dock', 'autohide', (page) => page.getByRole('switch', { name: 'Hide the Windows taskbar' }).click()],
+  options: ['islands', 'load', unfold],
+  'options spread': ['islands', 'arrange=spread&theme=tide', unfold],
+  'islands quiet': ['islands', 'scenario=quiet'],
+  'pins 3': ['apps', 'apps=3'],
+  'pins 40': ['apps', 'apps=53'],
+  'apps off': ['apps', 'islands=music'],
+  ...Object.fromEntries(Object.entries(PHASES).map(([name, value]) => [name, ['updates', '', phase(value)]])),
+  reset: ['about', '', (page) => page.getByRole('button', { name: 'Reset all settings' }).click()],
+};
+
 const SHOTS = {
+  ...Object.fromEntries(
+    Object.entries(SIZES).flatMap(([size, box]) =>
+      Object.entries(STATES).flatMap(([name, [section, query, act]]) =>
+        ['light', 'dark'].map((look) => [`size ${size} ${name} ${look}`, { section, look, query: `${query}&width=${Math.max(1280, box.width)}`, act, size: box }]),
+      ),
+    ),
+  ),
   ...Object.fromEntries(SECTIONS.flatMap((s) => ['light', 'dark'].map((l) => [`${s}-${l}`, { section: s, look: l }]))),
   ...Object.fromEntries(SECTIONS.map((s, i) => [`${s}-small`, { section: s, look: i % 2 ? 'busy' : 'light', size: SMALL }])),
   'appearance-own-light': { section: 'appearance', look: 'light', act: own },
@@ -202,14 +247,14 @@ async function open(browser, { section, look, query = '', size = NORMAL, scale =
       const response = await route.fetch();
       await route.fulfill({ response, body: `${await response.text()}\n${guests(sketches, test)}` });
     });
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(15_000);
   const problems = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => ['error', 'warning'].includes(message.type()) && problems.push(message.text()));
   await page.goto(`${BASE}/control.html?${LOOK[look]}&${query}#${section}`, { waitUntil: 'load' });
   await page.waitForSelector('[role=tab]').catch(() => problems.push('the page did not start'));
   await page.waitForTimeout(350);
-  if (section === 'appearance') await drawn(page);
+  if (section === 'appearance' || size.width >= 1240) await drawn(page);
   return { page, problems };
 }
 
@@ -222,7 +267,7 @@ async function shoot(browser, name, out) {
       await page.waitForTimeout(500);
     }
     const what = shot.clip === undefined ? page : page.locator('[data-option]').nth(shot.clip);
-    await what.screenshot({ path: join(out, `${name}.png`) });
+    await what.screenshot({ path: join(out, `${name.replaceAll(' ', '-')}.png`) });
   } catch (error) {
     problems.push(error.message.split('\n').slice(0, 3).join(' '));
   }
@@ -281,7 +326,230 @@ const options = (page) => page.locator('[data-option] [role=radio]');
 const worn = (page) => options(page).evaluateAll((all) => all.flatMap((one, i) => (one.getAttribute('aria-checked') === 'true' ? [i] : [])).join());
 const opened = (page, i) => page.locator('[data-option]').nth(i).locator('.island.open').waitFor({ state: 'attached' });
 
+/** What is wrong with the page as it stands: on top of each other, cut off, too long to read, stretched, in the wrong order. */
+const faults = (page, lines = true) =>
+  page.evaluate((lines) => {
+    const found = [];
+    const scroll = document.querySelector('.scroll');
+    const nameOf = (el) => (el.getAttribute('aria-label') ?? el.textContent.trim().replace(/\s+/g, ' ')).slice(0, 40) || el.className;
+    const seen = (el) => el.checkVisibility() && !el.closest('.unseen') && el.getBoundingClientRect().width > 0;
+    if (scroll.scrollLeft !== 0) found.push('scrolled sideways');
+    const frame = scroll.getBoundingClientRect();
+    const inside = { left: frame.left + 14, right: frame.right - 14 };
+    const spots = [...scroll.querySelectorAll('button:not(.mini, .moves button), [role=slider], h2, h3, p, li > span, code, .picture, .stage > .stage, .leaf, .ground:has(.desk), .ground:has(.spot)')].filter((el) => seen(el) && !el.parentElement.closest('button, [inert]'));
+    const boxes = spots.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+    });
+    for (const { el, left, right } of boxes) if (left < inside.left - 0.5 || right > inside.right + 0.5) found.push(`outside: ${nameOf(el)}`);
+    const related = (a, b) => a.contains(b) || b.contains(a);
+    // A card on a picture, and the message on a shelf, are meant to lie there.
+    const ground = (el) => el.matches('.ground') || el.closest('[data-option]') !== null || (el.matches('i, .leaf') && el.tagName === 'I');
+    for (const [i, a] of boxes.entries())
+      for (const b of boxes.slice(i + 1)) {
+        if (related(a.el, b.el) || ground(a.el) || ground(b.el)) continue;
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) found.push(`on top of each other: ${nameOf(a.el)} / ${nameOf(b.el)}`);
+      }
+    for (const el of document.querySelectorAll('.tabs button > span, .scroll .words, .scroll b, .scroll small, .scroll p, .scroll h2, .scroll .act, .scroll .clip'))
+      if (seen(el) && !el.closest('[inert]') && !el.matches('.tile .name, .hidden .name') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') found.push(`cut off: ${nameOf(el)}`);
+    if (lines && innerWidth >= 1240) {
+      for (const el of scroll.querySelectorAll('p, li:not([data-sort]), small, .option .about')) {
+        if (!seen(el) || el.closest('[inert]')) continue;
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let top = null, count = 0, most = 0;
+        for (let node = walker.nextNode(); node; node = walker.nextNode())
+          for (let i = 0; i < node.length; i++) {
+            const range = document.createRange();
+            range.setStart(node, i);
+            range.setEnd(node, i + 1);
+            const r = range.getBoundingClientRect();
+            if (top === null || Math.abs(r.top - top) > 6) (top = r.top), (count = 0);
+            most = Math.max(most, (count += 1));
+          }
+        if (most > 76) found.push(`a line of ${most} letters: ${nameOf(el)}`);
+      }
+      for (const el of scroll.querySelectorAll('.choice, [role=switch], .act')) {
+        const most = el.matches('.choice') ? 708 : el.matches('.act') ? 360 : 420;
+        if (seen(el) && el.querySelector('.seat') === null && el.offsetWidth > most + 1) found.push(`stretched to ${el.offsetWidth}: ${nameOf(el)}`);
+      }
+    }
+    // The order of the Tab key: down one column, then the next one. Never back up within a column.
+    const stops = [...scroll.querySelectorAll('button, [role=slider], [tabindex="0"]')].filter((el) => seen(el) && el.tabIndex === 0 && !el.closest('[inert]')).map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (const [i, { el, r }] of stops.entries()) {
+      const before = stops[i - 1];
+      if (before && r.bottom <= before.r.top + 1 && r.left <= before.r.left) found.push(`the Tab key goes back up: ${nameOf(before.el)} > ${nameOf(el)}`);
+    }
+    return [...new Set(found)];
+  }, lines);
+/** Where everything is on the screen. */
+const places = (page) =>
+  page.evaluate(() => [...document.querySelectorAll('.tabs *, .page *')].filter((el) => el.checkVisibility()).map((el) => {
+    const r = el.getBoundingClientRect();
+    return `${el.tagName}.${typeof el.className === 'string' ? el.className.replace(/svelte-\w+/g, '').trim() : ''} ${[r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join(' ')}`;
+  }));
+/** Maximises the window and says where everything was in the first picture after it, and how much was still on its way. */
+const first = async (page, size) => {
+  const caught = page.evaluate(() => new Promise((done) => addEventListener('resize', () => requestAnimationFrame(() => {
+    // The size observers run after this, and then the picture is drawn. A message arrives after that.
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => done(document.getAnimations().filter((a) => a.playState === 'running' && a.effect.getComputedTiming().duration > 0).map((a) => `${a.transitionProperty ?? a.animationName ?? 'a movement'} of ${a.effect.target?.className}`));
+    port2.postMessage(0);
+  }), { once: true })));
+  await page.setViewportSize(size);
+  return caught;
+};
+const RAMP = { from: [720, 520], to: [2560, 1392], steps: 92 };
+
 const CHECKS = {
+  ...Object.fromEntries(
+    Object.entries(STATES).map(([name, [section, query, act]]) => [
+      `slowly larger: ${name}`,
+      [section, async (page, is) => {
+        await page.setViewportSize({ width: 720, height: 520 });
+        if (act) await act(page);
+        const wrong = new Map();
+        const look = async (width, height, lines) => {
+          await page.setViewportSize({ width, height });
+          await page.evaluate(() => document.querySelector('.scroll').scrollTo(0, 0));
+          for (const fault of await faults(page, lines)) wrong.set(fault, [...(wrong.get(fault) ?? []), `${width} x ${height}`]);
+        };
+        for (let i = 0; i <= RAMP.steps; i++) await look(...[0, 1].map((k) => Math.round(RAMP.from[k] + ((RAMP.to[k] - RAMP.from[k]) * i) / RAMP.steps)), i % 8 === 0);
+        // Wide and low, which the way above never is, the two edges of the step, and the sizes of real screens.
+        for (const [width, height] of [[1239, 660], [1240, 660], [1240, 520], [1600, 520], [1920, 600], [2560, 700], [3440, 1392], ...Object.values(SIZES).map((s) => [s.width, s.height])]) await look(width, height);
+        for (const [fault, at] of wrong) is('', `${fault} at ${at[0]}${at.length > 1 ? ` to ${at.at(-1)} (${at.length} sizes)` : ''}`);
+      }, { query: `${query}&width=1920` }],
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries({ ...STATES }).map(([name, [section, query, act]]) => [
+      `maximised at once: ${name}`,
+      [section, async (page, is) => {
+        if (act) await act(page);
+        await page.mouse.move(1, 1);
+        await page.waitForTimeout(700);
+        for (const size of [SIZES['1920'], NORMAL, SIZES['1280'], SIZES['2560'], NORMAL]) {
+          const moving = await first(page, size);
+          const then = await places(page);
+          is('', moving.join(', '), `nothing moves at ${size.width}`);
+          await page.waitForTimeout(450);
+          const now = await places(page);
+          const moved = now.flatMap((place, i) => (place === then[i] ? [] : [`${then[i]} became ${place}`]));
+          is('0 of the same', `${moved.length} of ${now.length === then.length ? 'the same' : `${then.length}, now ${now.length}`}`, `the first picture at ${size.width} is the last one (${moved.slice(0, 2).join(' | ')})`);
+        }
+      }, { query: `${query}&width=1920` }],
+    ]),
+  ),
+  'maximising keeps what is open, focused and scrolled': ['islands', async (page, is) => {
+    await unfold(page);
+    await page.getByRole('switch', { name: 'Seconds' }).focus();
+    const focus = () => page.evaluate(() => document.activeElement.textContent.trim().slice(0, 7));
+    for (const size of [SIZES['1920'], NORMAL]) {
+      await page.setViewportSize(size);
+      is('Seconds', await focus(), `the focus at ${size.width}`);
+      is(1, await page.getByRole('group', { name: 'System options' }).count(), 'the options stay open');
+    }
+    await page.evaluate(() => (location.hash = '#appearance'));
+    await page.waitForTimeout(400);
+    await page.setViewportSize(SIZES['1280']);
+    await page.evaluate(() => document.querySelector('.scroll').scrollTo(0, 150));
+    await page.setViewportSize(SIZES['1366']);
+    is(150, await page.evaluate(() => document.querySelector('.scroll').scrollTop), 'the page stays where it was scrolled to');
+    await page.evaluate(() => (location.hash = '#about'));
+    await page.getByRole('button', { name: 'Reset all settings' }).click();
+    await page.setViewportSize(SIZES['1920']);
+    is('Cancel', await page.evaluate(() => document.activeElement.textContent), 'a question stays asked');
+  }],
+  'maximising in the middle of a drag': ['islands', async (page, is) => {
+    await four(page);
+    const box = await page.locator('.ground').nth(0).boundingBox();
+    await page.mouse.move(box.x + 300, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + 60, { steps: 3 });
+    await page.setViewportSize(SIZES['1920']);
+    is(1, await page.locator('.lift.held').count(), 'the hand still holds it');
+    const at = await page.locator('.ground').nth(1).boundingBox();
+    await page.mouse.move(at.x + 300, at.y + at.height - 8, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(120);
+    is('music apps battery system', await settings(page, order), 'and puts it where it lets go');
+  }],
+  'the large dock follows the list': ['islands', async (page, is) => {
+    await four(page);
+    const dock = () => page.locator('.whole .island').evaluateAll((all) => all.filter((one) => !one.inert && one.dataset.island !== 'update').map((one) => [one.getBoundingClientRect().x, one.dataset.island]).sort((a, b) => a[0] - b[0]).map(([, id]) => id).join(' '));
+    /** Every island of the list stands right under its place on the dock. */
+    const under = () => page.evaluate(() => [...document.querySelectorAll('[data-sort]')].flatMap((card) => {
+      const [a, b] = [document.querySelector(`.whole .island[data-island="${card.dataset.sort}"]`), card.querySelector('.island')];
+      if (!a || !b) return [];
+      const [r, s] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+      return Math.abs(r.x - s.x) < 1 && Math.abs(r.width - s.width) < 1 ? [] : [`${card.dataset.sort}: ${r.x} ${r.width} / ${s.x} ${s.width}`];
+    }).join());
+    await page.waitForTimeout(600);
+    is('apps music battery system', await dock());
+    is('', await under(), 'each under its place');
+    const box = await page.locator('.ground').nth(1).boundingBox();
+    await page.mouse.move(box.x + 300, box.y + 50);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 300, box.y + 160, { steps: 8 });
+    await page.waitForTimeout(600);
+    is('apps battery music system', await dock(), 'while the hand still holds it');
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    is('apps music battery system', await dock(), 'and back with Esc');
+    await page.getByRole('switch', { name: 'Music' }).click();
+    await page.waitForTimeout(700);
+    is('apps battery system', await dock(), 'without what is switched off');
+    is('', await under(), 'each under its place');
+    for (const query of ['tide', 'comb', 'ledge', 'skyline']) {
+      await page.evaluate((theme) => { const { backend, settings } = window.mock; return backend.settings({ type: 'setAppearance', appearance: { ...settings.appearance, theme } }); }, query);
+      await page.waitForTimeout(1300);
+      is('', await under(), `${query}: each under its place`);
+    }
+  }, { size: SIZES['1920'], query: 'width=1920' }],
+  'the large dock follows the apps': ['apps', async (page, is) => {
+    await page.waitForTimeout(600);
+    const names = () => page.locator('.whole .app').evaluateAll((all) => all.map((one) => [one.getBoundingClientRect().x, one.getAttribute('aria-label') ?? one.textContent]).sort((a, b) => a[0] - b[0]).map(([, name]) => name.split(',')[0].trim()).slice(0, 3).join());
+    is('Shelf,Meridian,Bracket', await names());
+    await page.getByRole('button', { name: 'Move Meridian left' }).press('Enter');
+    await page.waitForTimeout(600);
+    is('Meridian,Shelf,Bracket', await names());
+  }, { size: SIZES['1920'], query: 'width=1920' }],
+  'the large dock shows its settings': ['dock', async (page, is) => {
+    await page.waitForTimeout(600);
+    const box = async (what) => (await page.locator(`.whole ${what}`).first().boundingBox());
+    const [apps, desk] = [await box('[data-island=apps]'), await box('.desk')];
+    await page.getByRole('radio', { name: 'Spread out' }).click();
+    await page.waitForTimeout(700);
+    is(true, (await box('[data-island=apps]')).x < desk.x + 30, 'spread out: the apps stand on the left');
+    await page.getByRole('switch', { name: 'Hide the dock when idle' }).click();
+    await page.waitForTimeout(700);
+    is(true, (await box('[data-island=apps]')).y > apps.y + 25, 'it hides');
+    await page.locator('.whole .picture').hover();
+    await page.waitForTimeout(700);
+    is(Math.round(apps.y), Math.round((await box('[data-island=apps]')).y), 'and comes when it is called');
+    await page.getByRole('switch', { name: 'Hide the Windows taskbar' }).click();
+    await page.locator('.whole .picture').hover();
+    await page.waitForTimeout(700);
+    is(true, (await box('[data-island=apps]')).y < apps.y - 30, 'it stands on the taskbar when that is there');
+  }, { size: SIZES['1920'], query: 'width=1920' }],
+  'the theme grid in a large window': ['appearance', async (page, is) => {
+    const focus = () => page.evaluate(() => [...document.querySelectorAll('[data-option] [role=radio]')].indexOf(document.activeElement));
+    for (const [size, columns] of [['1920', 3], ['2560', 3], ['1280', 2]]) {
+      await page.setViewportSize(SIZES[size]);
+      await options(page).nth(0).focus();
+      await page.keyboard.press('ArrowDown');
+      is(columns, await focus(), `one row down at ${size}`);
+      await page.keyboard.press('ArrowRight');
+      is(columns + 1, await focus());
+      await page.keyboard.press('ArrowUp');
+      is(1, await focus());
+      await page.keyboard.press('Home');
+    }
+    await page.setViewportSize(SIZES['1920']);
+    await own(page);
+    const all = await page.evaluate(() => { const s = document.querySelector('.scroll'); return s.scrollHeight - s.clientHeight; });
+    is(0, all, 'everything is there without scrolling, also with an own colour');
+  }],
   ...Object.fromEntries(
     switches.map(([section, name, read]) => [
       `switch: ${name}`,
@@ -581,8 +849,8 @@ const CHECKS = {
     await page.getByRole('button', { name: 'Close this message' }).click();
     is(0, await page.getByText('The settings could not be saved.').count());
   }],
-  'nothing runs at rest, nothing scrolls sideways, nothing is too small': ['appearance', async (page, is) => {
-    await page.setViewportSize(SMALL);
+  ...Object.fromEntries([['', SMALL], [' at 1280', SIZES['1280']], [' at 1920', SIZES['1920']]].map(([where, size]) => [`nothing runs at rest, nothing scrolls sideways, nothing is too small${where}`, ['appearance', async (page, is) => {
+    await page.setViewportSize(size);
     await own(page);
     for (const section of SECTIONS) {
       await page.evaluate((id) => (location.hash = `#${id}`), section);
@@ -601,7 +869,7 @@ const CHECKS = {
       }));
       is(JSON.stringify({ running: 0, sideways: 0, small: [], text: [], nameless: 0 }), JSON.stringify(found), section);
     }
-  }],
+  }]])),
 };
 
 async function check(browser, name) {
@@ -634,9 +902,13 @@ const checking = out === '--check';
 if (!out) throw new Error('Say where the pictures go, or --check.');
 if (!checking) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath });
-const queue = names.length ? names : Object.keys(checking ? CHECKS : SHOTS).filter((name) => !/^themes-(turn-)?\d+(-.*)?$/.test(name));
+const known = Object.keys(checking ? CHECKS : SHOTS);
+const [part, parts] = (process.env.PART ?? '1/1').split('/').map(Number);
+const queue = (names.length ? names.flatMap((name) => (name.endsWith('*') ? known.filter((one) => one.startsWith(name.slice(0, -1))) : [name])) : known.filter((name) => !/^themes-(turn-)?\d+(-.*)?$/.test(name))).filter(
+  (_, i) => i % parts === part - 1,
+);
 await Promise.all(
-  Array.from({ length: 6 }, async () => {
+  Array.from({ length: Number(process.env.AT_ONCE ?? 6) }, async () => {
     for (let name = queue.shift(); name; name = queue.shift()) await (checking ? check(browser, name) : shoot(browser, name, out));
   }),
 );

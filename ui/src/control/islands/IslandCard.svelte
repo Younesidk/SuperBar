@@ -6,6 +6,7 @@
   import { app } from '$lib/state.svelte';
   import type { IslandDefinition } from '../../islands/contract';
   import { change } from '../change.svelte';
+  import type { MyDock } from '../parts/mydock.svelte';
   import Switch from '../parts/Switch.svelte';
   import Options from './Options.svelte';
   import Specimen from './Specimen.svelte';
@@ -13,6 +14,8 @@
   interface Props {
     island: IslandDefinition;
     settings: IslandSettings;
+    /** The whole dock this one is a part of. */
+    mine: MyDock;
     open: boolean;
     first: boolean;
     last: boolean;
@@ -21,7 +24,7 @@
     ongrab: (event: PointerEvent) => void;
   }
 
-  const { island, settings, open, first, last, ontoggle, onmove, ongrab }: Props = $props();
+  const { island, settings, mine, open, first, last, ontoggle, onmove, ongrab }: Props = $props();
   const on = $derived(settings.enabled);
   const data = $derived(app.islands[island.id]);
   const there = $derived(on && data != null && island.visible(data));
@@ -60,7 +63,7 @@
       {/if}
     </div>
     <div class="ground">
-      {#if there}<Specimen {island} {data} />{:else if on}<p>Nothing to show right now</p>{/if}
+      {#if there}<Specimen {island} {data} {mine} />{:else if on}<p>Nothing to show right now</p>{/if}
       <div class="moves">
         <button aria-label="Move {island.name} up" aria-disabled={first} onclick={() => onmove(-1)}><Icon name="chevron-up" size={20} /></button>
         <button aria-label="Move {island.name} down" aria-disabled={last} onclick={() => onmove(1)}><Icon name="chevron-down" size={20} /></button>
@@ -172,6 +175,25 @@
   .moves button[aria-disabled='true'] {
     background: none;
     opacity: 0.3;
+  }
+
+  @media (width >= 1240px) {
+    .card {
+      --side: inherit;
+    }
+
+    .head:not(.bare) {
+      height: clamp(84px, 10vh, 100px);
+    }
+
+    .side {
+      padding-right: 18px;
+    }
+
+    /* Its place in the row below the dock stays, with nothing on it. */
+    .bare .ground {
+      box-shadow: inset 0 0 0 1px var(--line);
+    }
   }
 
   @media (max-width: 800px) {

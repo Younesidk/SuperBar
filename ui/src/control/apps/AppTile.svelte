@@ -57,4 +57,27 @@
     color: var(--warn);
     font: 400 13px/17px var(--font-ui);
   }
+
+  @media (width >= 1240px) {
+    .tile {
+      --times: 1.34;
+
+      height: var(--tile);
+      padding-top: calc(var(--middle) - 27px * var(--times) / 1.34);
+    }
+
+    /* The letter of an app without an icon grows along. */
+    .icon {
+      zoom: var(--times);
+    }
+  }
+
+  /* As large as the window is wide. A browser that cannot divide lengths leaves them at the size above. */
+  @supports (zoom: calc(1px / 1px)) {
+    @media (width >= 1240px) {
+      .tile {
+        --times: clamp(1.34, 100vw / 1240px, 1.8);
+      }
+    }
+  }
 </style>

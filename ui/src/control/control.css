@@ -1,3 +1,30 @@
+/*
+ * Below 1240 px the page is one column, as it was designed for the window's normal size. From there on everything a page
+ * is about stands side by side. That is the only step; in between, sizes follow the window.
+ */
+:root {
+  /** The page with its margins, and the margins. */
+  --page: 892px;
+  --inset: 14px;
+}
+
+@media (width >= 1240px) {
+  :root {
+    --page: 2504px;
+    --inset: 20px;
+    /** Between what stands side by side. */
+    --gutter: clamp(32px, 2.6vw, 72px);
+    /** What there is to choose from or to look at, and what can be said about it. */
+    --halves: minmax(510px, 0.84fr) minmax(600px, 1fr);
+    /** As wide as a choice or a switch ever gets. */
+    --control: 708px;
+    /** In the list of the islands: the words before the shelf. */
+    --side: clamp(320px, 17.5vw, 344px);
+    /** What a page has for itself. */
+    --room: calc(100vh - 84px);
+  }
+}
+
 /* The window is a drawer: the sheet in front scrolls inside, nothing else does. */
 html,
 body,
@@ -114,4 +141,28 @@ body,
 
 .group + .group {
   margin-top: 24px;
+}
+
+@media (width >= 1240px) {
+  /* A sheet with something on it, lying on the page: cut like an island, with an edge above it. */
+  .leaflet {
+    isolation: isolate;
+  }
+
+  .leaflet::before,
+  .leaflet::after {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--leaflet);
+    box-shadow: 0 1px 2px var(--shadow-near);
+    corner-shape: inherit;
+    content: '';
+  }
+
+  .leaflet::before {
+    inset: -5px 0 4px;
+    background: var(--edge);
+  }
 }

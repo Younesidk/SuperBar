@@ -30,6 +30,8 @@ export class IdleQueue {
 
   /** The window is shown as soon as the page has its letters, see main.ts. Before that, every job would make it come later. */
   async #begin(): Promise<void> {
+    // Not before the page itself has asked for its letters. Until then none are missing, and the ones below would hold up the window.
+    await new Promise(requestAnimationFrame);
     await document.fonts.ready;
     await Promise.allSettled(FIGURES.map((font) => document.fonts.load(font)));
     this.#begun = true;

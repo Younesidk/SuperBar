@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
 
   /** A desktop cut out of paper for things to stand on. The colours come from the real wallpaper. */
-  const { children }: { children: Snippet } = $props();
+  const { children }: { children?: Snippet } = $props();
 </script>
 
 <div class="desk">
@@ -12,7 +12,7 @@
     <path class="mid" d="M0 140c70-6 128-34 214-30s150 42 250 40 210-52 336-34v84H0z" />
     <path class="near" d="M0 178c110-22 190-20 300-6s230 14 320-6 130-14 180-8v42H0z" />
   </svg>
-  {@render children()}
+  {@render children?.()}
 </div>
 
 <style>

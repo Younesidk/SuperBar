@@ -17,22 +17,26 @@
   const AIR = 14;
   /** Below this the largest dock with two widgets would not fit any more. */
   const ROOMY = 760;
+  /** From here on the dock grows with the stage. */
+  const TALL = 260;
 
   let room = $state(0);
+  let height = $state(0);
   let there = $state(false);
   untrack(() => queue.add(() => (there = true)));
   const ids = $derived(room >= ROOMY && cast.music ? ['apps', 'music', 'system'] : ['apps', 'system']);
 
   function view(dock: Dock) {
     const { left, right } = spanOf(dock);
-    // Where the largest does not fit, all three get smaller: what counts is the difference between them.
-    const fit = Math.min(1, room / ((right - left + 2 * AIR) * ZOOM.large));
+    // Where the largest does not fit, all three get smaller: what counts is the difference between them. A high stage has
+    // room for a dock that is larger than life.
+    const fit = Math.min(Math.max(1, height / TALL), room / ((right - left + 2 * AIR) * ZOOM.large));
     const zoom = entryOf(dock.theme.id).fixedSize ? ZOOM.medium : ZOOM[size];
     return { x: (left + right) / 2, scale: zoom * fit };
   }
 </script>
 
-<div class="stage" inert aria-hidden="true" bind:clientWidth={room}>
+<div class="stage" inert aria-hidden="true" bind:clientWidth={room} bind:clientHeight={height}>
   <Desk>
     {#if there && room > 0}<Scene theme={worn.theme} {ids} width={room} {view} turns />{/if}
   </Desk>
@@ -40,7 +44,7 @@
 
 <style>
   .stage :global(.desk) {
-    height: 150px;
+    height: var(--stage, 150px);
     contain: strict;
   }
 
