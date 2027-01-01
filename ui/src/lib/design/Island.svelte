@@ -183,7 +183,7 @@
     const { x: at, w, top } = dock.anchor;
     const left = dock.x(id) ?? 0;
     const x = Math.round(Math.max(dock.side - left, Math.min(dock.viewport - dock.side - left - size.w, at + (w - size.w) / 2)));
-    const y = theme.geometry.row + top + card.perch;
+    const y = dock.row + top + card.perch;
     const before = dock.perch;
     dock.perch = { x, y, ...size, anchor: { x: at, w } };
     const still = reducedMotion();

@@ -6,6 +6,10 @@ export type DockState = {
  */
 width: number, height: number, scale: number, 
 /**
+ * Height of the native Windows taskbar on this monitor, in CSS pixels at the monitor's own scaling (zoom 1).
+ */
+taskbarHeight: number, 
+/**
  * Nothing should move, tick or load while this is true: a fullscreen app is in front, or the PC is locked.
  */
 suspended: boolean, 

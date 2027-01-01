@@ -19,6 +19,8 @@ export interface ThemeEntry {
   readonly about: string;
   /** Its place in the picker. Islands is 0. */
   readonly order: number;
+  /** When set, the Small/Large size control is disabled and shows this short reason. */
+  readonly fixedSize?: string;
   /** Two at most, and only where they really add something. */
   readonly options?: readonly ThemeOption[];
   readonly load: () => Promise<{ readonly default: MakeTheme }>;
@@ -64,6 +66,8 @@ export interface Geometry {
   readonly grow: 'right' | 'both';
   /** From the edge of the screen to where maximised windows end: the highest thing on the resting dock and a little air. */
   readonly reserve: number;
+  /** When true, total resting height and reserved space match the native Windows taskbar on the current monitor. */
+  readonly matchTaskbar?: boolean;
   /** How far the dock moves down to be out of sight. */
   readonly away: number;
   /**

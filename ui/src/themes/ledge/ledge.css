@@ -1,0 +1,283 @@
+/*
+ * Ledge: low rounded plinths anchored flush to the screen edge at native taskbar height.
+ * Widgets take a compact one-line form at rest and open into full cards on click.
+ */
+[data-theme='ledge'] {
+  --elevation: 0 -1px 2px var(--shadow-near), 0 -4px 12px -4px var(--shadow);
+
+  & [data-part='row'] {
+    --row-radius: 11px 11px 0 0;
+  }
+
+  /* ---- apps ---- */
+  & [data-part='start'] .glyph svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  & [data-part='apps'] .badge {
+    top: 2px;
+    right: 2px;
+    width: 15px;
+    height: 15px;
+  }
+
+  & [data-part='more'] b {
+    font: 700 14px/16px var(--font-figure);
+    letter-spacing: -0.04em;
+  }
+
+  /* With an app card open on the row, raised keycaps tuck flush into the plinth. */
+  & [data-carded] .ledge-mark .cap {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  & [data-carded] .ledge-mark :is(.well) {
+    top: 4px;
+    bottom: 4px;
+    border-radius: 5px;
+  }
+
+  /* Whose card or window previews are on show. */
+  & [data-chosen]::after {
+    position: absolute;
+    inset: 4px 2px;
+    border-radius: 5px;
+    box-shadow: inset 0 0 0 2px var(--ink);
+    content: '';
+    pointer-events: none;
+  }
+
+  & [data-part='windows'] {
+    border-top: 2px solid var(--accent-soft);
+    border-radius: 9px 9px 0 0;
+    background: var(--surface);
+  }
+
+  & [data-part='name'] {
+    border-top: 2px solid var(--accent-soft);
+    border-radius: 7px 7px 0 0;
+    background: var(--surface-raised);
+    line-height: 27px;
+  }
+
+  & [data-part='name']:not([data-shown]) {
+    visibility: hidden;
+    transition:
+      transform var(--spring-nudge),
+      visibility 0s linear 180ms;
+  }
+
+  /* ---- music: one-line compact ---- */
+  & [data-island='music'] .rest {
+    padding: 0 7px 0 5px;
+    gap: 2px;
+  }
+
+  & [data-island='music'] [data-part='art'] {
+    width: calc(var(--row) - 10px);
+    height: calc(var(--row) - 10px);
+    margin: 0;
+    border-radius: 6px;
+  }
+
+  & [data-island='music'] .rest .words {
+    max-width: 128px;
+    padding: 0 6px 0 8px;
+  }
+
+  & [data-island='music'] .rest .words .name {
+    font: 500 14px/18px var(--font-ui);
+  }
+
+  & [data-island='music'] .rest .words .soft {
+    display: none;
+  }
+
+  & [data-island='music'] .rest .press {
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  /* ---- battery: one-line compact gauges ---- */
+  & [data-island='battery'] .cells {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  & [data-island='battery'] [data-part='cell'] {
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: calc(var(--row) - 10px);
+    padding: 0 7px 0 6px;
+    gap: 4px;
+  }
+
+  & [data-island='battery'] [data-part='cell'] .tank {
+    border-radius: 6px;
+  }
+
+  & [data-island='battery'] [data-part='cell'] svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  & [data-island='battery'] [data-part='cell'] b,
+  & [data-island='battery'] .more {
+    font: 700 14px/16px var(--font-figure);
+    letter-spacing: -0.04em;
+  }
+
+  & [data-island='battery'] .tank i {
+    transform: scaleX(var(--v));
+    transform-origin: 0 50%;
+  }
+
+  & [data-island='battery'] .news {
+    display: flex;
+    align-items: center;
+    max-width: 160px;
+    padding: 0 6px 0 4px;
+    gap: 6px;
+  }
+
+  & [data-island='battery'] .news .name {
+    font: 500 13px/16px var(--font-ui);
+  }
+
+  /* ---- load: one-line compact CPU / RAM ---- */
+  & [data-island='load'] .pair {
+    padding: 0 6px;
+    gap: 4px;
+  }
+
+  & [data-island='load'] [data-part='cell'] {
+    display: flex;
+    align-items: center;
+    width: auto;
+    height: calc(var(--row) - 10px);
+    padding: 0 8px;
+    gap: 5px;
+    font: 500 13px/16px var(--font-ui);
+  }
+
+  & [data-island='load'] [data-part='cell'] .ground {
+    border-radius: 6px;
+  }
+
+  & [data-island='load'] [data-part='cell'] b {
+    font: 700 14px/16px var(--font-figure);
+    letter-spacing: -0.04em;
+  }
+
+  & [data-island='load'] .ground i {
+    transform: scaleX(var(--v));
+    transform-origin: 0 50%;
+  }
+
+  /* ---- system: one-line compact ---- */
+  & [data-island='system'] .rest {
+    padding: 0 4px 0 9px;
+    gap: 7px;
+  }
+
+  & [data-island='system'] .rest .tray {
+    min-width: 32px;
+    min-height: 32px;
+    margin: 0 -4px 0 -6px;
+  }
+
+  & [data-island='system'] .rest svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  & [data-island='system'] .rest .word {
+    font: 500 13px/16px var(--font-ui);
+  }
+
+  & [data-island='system'] .rest .figure {
+    font: 700 14px/16px var(--font-figure);
+  }
+
+  & [data-island='system'] .rest [data-part='leaf'] {
+    height: calc(var(--row) - 10px);
+    padding: 0 11px;
+    margin: 0 2px;
+    gap: 8px;
+  }
+
+  & [data-island='system'] .rest [data-part='leaf'] i {
+    border-radius: 6px;
+  }
+
+  & [data-island='system'] .rest .hours {
+    font: 700 17px/1 var(--font-figure);
+  }
+
+  & [data-island='system'] .rest .date {
+    font: 400 13px/14px var(--font-ui);
+    white-space: nowrap;
+  }
+
+  /* ---- update: one-line compact ---- */
+  & [data-island='update'] .news {
+    padding: 0 12px;
+    gap: 7px;
+  }
+
+  & [data-island='update'] .news .name {
+    font: 500 14px/18px var(--font-ui);
+  }
+
+  & [data-island='update'] .news svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /*
+   * Narrow-screen collapse order (e.g. 1920x1080 at 150% = 1280 CSS px):
+   * 1. System date hides first.
+   * 2. Music title hides next (keeping cover + transport controls), and widget padding tightens.
+   * 3. Layout tightens island gaps down to leastGap (4 px).
+   * 4. Rightmost apps overflow cleanly into the "+N" cell.
+   */
+  @media (width <= 1380px) {
+    & [data-island='system'] .rest .date {
+      display: none;
+    }
+  }
+
+  @media (width <= 1320px) {
+    & [data-island='music'] .rest .words {
+      display: none;
+    }
+
+    & [data-island='battery'] .cells,
+    & [data-island='load'] .pair {
+      padding: 0 5px;
+      gap: 3px;
+    }
+
+    & [data-island='battery'] [data-part='cell'] {
+      padding: 0 6px 0 5px;
+      gap: 3px;
+    }
+
+    & [data-island='load'] [data-part='cell'] {
+      padding: 0 6px;
+      gap: 4px;
+    }
+
+    & [data-island='system'] .rest {
+      padding: 0 3px 0 7px;
+      gap: 5px;
+    }
+
+    & [data-island='system'] .rest [data-part='leaf'] {
+      padding: 0 9px;
+    }
+  }
+}

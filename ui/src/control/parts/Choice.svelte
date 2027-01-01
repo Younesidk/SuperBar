@@ -18,11 +18,12 @@
     value: T | null;
     options: readonly Option[];
     onchange: (value: T) => void;
+    disabled?: boolean;
     /** Drawn above each label. */
     picture?: Snippet<[value: T]>;
   }
 
-  const { label, value, options, onchange, picture }: Props = $props();
+  const { label, value, options, onchange, disabled = false, picture }: Props = $props();
 
   let row: HTMLElement;
   const at = $derived(options.findIndex((option) => option.value === value));
@@ -30,6 +31,7 @@
   const stop = $derived(Math.max(0, at));
 
   function key(event: KeyboardEvent) {
+    if (disabled) return;
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     if (!by || event.ctrlKey) return;
     event.preventDefault();
@@ -41,10 +43,11 @@
 </script>
 
 <div
-  class={['choice', { pictured: picture }]}
+  class={['choice', { pictured: picture, disabled }]}
   role="radiogroup"
   tabindex="-1"
   aria-label={label}
+  aria-disabled={disabled || undefined}
   bind:this={row}
   onkeydown={key}
   style:--at={stop}
@@ -55,8 +58,9 @@
     <button
       role="radio"
       aria-checked={i === at}
-      tabindex={i === stop ? 0 : -1}
-      onclick={() => option.value !== value && onchange(option.value)}
+      aria-disabled={disabled || undefined}
+      tabindex={disabled ? -1 : i === stop ? 0 : -1}
+      onclick={() => !disabled && option.value !== value && onchange(option.value)}
     >
       {#if picture}{@render picture(option.value)}{/if}
       <span class="words">
@@ -123,5 +127,15 @@
   .pictured button {
     padding: 6px 6px 4px;
     grid-template-rows: 1fr 40px;
+  }
+
+  .disabled {
+    color: var(--ink-soft);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .disabled .leaf {
+    border-top-color: var(--ink-soft);
   }
 </style>

@@ -9,10 +9,12 @@ use std::sync::{Mutex, MutexGuard, PoisonError, TryLockError};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
-use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-use windows::Win32::UI::Shell::{ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage};
+use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::UI::Shell::{
+    ABE_BOTTOM, ABE_TOP, ABM_GETSTATE, ABM_GETTASKBARPOS, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage,
+};
 use windows::Win32::UI::WindowsAndMessaging::{
-    FindWindowW, GetWindowThreadProcessId, IsWindowVisible, SHOW_WINDOW_CMD, SMTO_ABORTIFHUNG, SW_HIDE,
+    FindWindowW, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, SHOW_WINDOW_CMD, SMTO_ABORTIFHUNG, SW_HIDE,
     SW_SHOWNOACTIVATE, SendMessageTimeoutW, ShowWindowAsync, WM_NULL,
 };
 use windows::core::w;
@@ -102,6 +104,57 @@ fn clear_record() {
 pub fn find() -> Option<HWND> {
     // SAFETY: plain lookup by class name with static strings.
     unsafe { FindWindowW(w!("Shell_TrayWnd"), None) }.ok().filter(|h| !h.is_invalid())
+}
+
+/// Fallback native taskbar height in CSS pixels when Windows reports nothing usable.
+const FALLBACK_HEIGHT_CSS: f64 = 48.0;
+/// Smaller than this is the thin auto-hide reveal strip (usually 2 px), not the taskbar itself.
+const MIN_HEIGHT_CSS: f64 = 24.0;
+/// Larger than this is a side-docked vertical taskbar or a transient shell glitch.
+const MAX_HEIGHT_CSS: f64 = 144.0;
+
+/// Real physical height of the native Windows taskbar on the primary monitor.
+/// Ignores thin auto-hide strips and side-docked taskbars, falling back to 48 scaled pixels.
+pub fn height(display_scale: f64, monitor_height: i32) -> i32 {
+    let scale = if display_scale.is_finite() && display_scale > 0.0 { display_scale } else { 1.0 };
+    let Some(taskbar) = find() else {
+        return (FALLBACK_HEIGHT_CSS * scale).round() as i32;
+    };
+    let mut data = app_bar_data(taskbar);
+    // SAFETY: `data` is a valid, sized APPBARDATA for the whole call.
+    let appbar = (unsafe { SHAppBarMessage(ABM_GETTASKBARPOS, &mut data) } != 0).then_some((data.uEdge, data.rc));
+    let mut rect = RECT::default();
+    // SAFETY: `rect` outlives the call; a stale handle makes it return Err.
+    let window = unsafe { GetWindowRect(taskbar, &mut rect) }.ok().map(|()| rect);
+    resolve_height(appbar, window, scale, monitor_height)
+}
+
+fn resolve_height(
+    appbar: Option<(u32, RECT)>,
+    window: Option<RECT>,
+    display_scale: f64,
+    monitor_height: i32,
+) -> i32 {
+    let min_px = (MIN_HEIGHT_CSS * display_scale).round() as i32;
+    let max_px = ((MAX_HEIGHT_CSS * display_scale).round() as i32).min(monitor_height / 3);
+    let valid = |h: i32| h >= min_px && h <= max_px;
+
+    if let Some((edge, rc)) = appbar
+        && (edge == ABE_BOTTOM || edge == ABE_TOP)
+    {
+        let h = rc.bottom - rc.top;
+        if valid(h) {
+            return h;
+        }
+    }
+    if let Some(rc) = window {
+        let w = rc.right - rc.left;
+        let h = rc.bottom - rc.top;
+        if w > h && valid(h) {
+            return h;
+        }
+    }
+    (FALLBACK_HEIGHT_CSS * display_scale).round() as i32
 }
 
 fn app_bar_data(taskbar: HWND) -> APPBARDATA {
@@ -373,5 +426,50 @@ mod tests {
         let record: LegacyRecord = serde_json::from_slice(json).unwrap();
         assert!(record.auto_hide_changed_by_super_bar);
         assert_eq!(record.process_id, 4242);
+    }
+
+    #[test]
+    fn measures_real_taskbar_height_and_ignores_auto_hide_strips() {
+        let rect = |l, t, r, b| RECT { left: l, top: t, right: r, bottom: b };
+        // Normal bottom taskbar at 100%, 125%, 150%, 175%.
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1032, 1920, 1080))), None, 1.0, 1080), 48);
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1020, 1920, 1080))), None, 1.25, 1080), 60);
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1008, 1920, 1080))), None, 1.5, 1080), 72);
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 996, 1920, 1080))), None, 1.75, 1080), 84);
+        // Custom small or tall taskbar height is respected.
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1040, 1920, 1080))), None, 1.0, 1080), 40);
+        assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1024, 1920, 1080))), None, 1.0, 1080), 56);
+        // Auto-hidden thin strip (2 px) in ABM_GETTASKBARPOS is ignored in favour of GetWindowRect.
+        assert_eq!(
+            resolve_height(
+                Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))),
+                Some(rect(0, 1078, 1920, 1150)),
+                1.5,
+                1080,
+            ),
+            72
+        );
+        // Thin strip everywhere falls back to 48 scaled px.
+        assert_eq!(
+            resolve_height(
+                Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))),
+                Some(rect(0, 1078, 1920, 1080)),
+                1.5,
+                1080,
+            ),
+            72
+        );
+        // Side-docked vertical taskbar falls back to 48 scaled px.
+        assert_eq!(
+            resolve_height(
+                Some((0, rect(0, 0, 62, 1080))),
+                Some(rect(0, 0, 62, 1080)),
+                1.0,
+                1080,
+            ),
+            48
+        );
+        // Explorer absent falls back to 48 scaled px.
+        assert_eq!(resolve_height(None, None, 1.25, 1080), 60);
     }
 }
