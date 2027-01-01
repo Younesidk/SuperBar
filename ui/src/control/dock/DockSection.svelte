@@ -4,15 +4,22 @@
   import { app } from '$lib/state.svelte';
   import { change } from '../change.svelte';
   import Choice from '../parts/Choice.svelte';
+  import DockPicture from '../parts/DockPicture.svelte';
   import Group from '../parts/Group.svelte';
+  import { enabled, MyDock } from '../parts/mydock.svelte';
   import Screen from '../parts/Screen.svelte';
   import Switch from '../parts/Switch.svelte';
 
   const dock = $derived(app.settings!.dock);
   const set = (patch: Partial<DockSettings>) => void change({ type: 'setDock', dock: { ...dock, ...patch } });
+
+  /** Where the window is wide enough, all of it is seen on the user's own dock. */
+  const mine = new MyDock(enabled);
 </script>
 
-<div>
+<div class="dock">
+  <div class="whole"><DockPicture {mine} habits /></div>
+
   <Group name="Arrangement">
     <Choice
       label="Arrangement"
@@ -76,5 +83,41 @@
     display: grid;
     gap: 14px 24px;
     grid-template-columns: 1fr 1fr;
+  }
+
+  /* The dock as wide as on the screen, and under it what changes it. */
+  @media (width >= 1240px) {
+    .dock {
+      display: grid;
+      align-items: start;
+      gap: 26px var(--gutter);
+      grid-template-columns: var(--halves);
+      grid-template-rows: auto auto 1fr;
+    }
+
+    .whole {
+      --picture: clamp(160px, calc(var(--room) - 446px), 860px);
+
+      grid-column: 1 / -1;
+    }
+
+    .dock > :global(.group) {
+      margin: 0;
+      grid-column: 2;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dock :global(.group .body) {
+      max-width: none;
+    }
+
+    .pair {
+      grid-template-columns: repeat(auto-fill, minmax(max(270px, 30%), 1fr));
+    }
+
+    .dock > :global(.group:nth-child(2)) {
+      grid-column: 1;
+      grid-row: 2 / span 2;
+    }
   }
 </style>

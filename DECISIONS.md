@@ -61,6 +61,13 @@ Two lines each: what, and why. Newest at the bottom of each group.
 - **Opening to the right instead of from the middle.** What was clicked stays under the pointer, and only the islands on one side move.
 - **The settings window is called "Control Center"**, although macOS uses the same words. It is the name in 0.1 and in the brief.
 - **One-colour icons are turned around where they would vanish.** A white icon on a light card was invisible; every other icon stays exactly as it is.
+- **At full size the Control Center shows more, not the same larger.** Two directions were drawn for 1920 x 1032 ([the sheet](docs/design/control-center/two-directions.png)): "bench", with the choices on one side and what they do on the other, and "window", with the picture across and everything below it.
+  The bench won for Appearance, Apps, Updates and About. The whole dock is too wide for half a page, so on Dock and Islands it goes across.
+- **Islands shows the dock taken apart.** Each island in the list stands exactly under its place on the whole dock. A list beside a preview would leave it to the user to find out which is which.
+- **One layout step, at 1240 px, and nothing changes below it.** The normal size is approved. 86 states of it are compared to the pixel.
+- **Changed after the critique of the full size:** larger app icons and a lower landscape on Apps, release notes in columns, one dividing line for Appearance, Dock and About, a logo and its name that belong together, a hidden dock of which only the edge shows.
+  Not followed: wider pictures for the arrangement at 2560 px, because they are buttons, and those do not stretch.
+- **The release notes of the installed version are inside the app.** At full size Updates would otherwise be half empty whenever there is nothing new, which is most of the time.
 - **A small screen (under 1240 px of dock) drops the music title and the date first.** The apps are what a dock is for.
 - **Sizes are a zoom of the whole page (90, 100, 120 %).** Every measure, font and hit area grows together and stays sharp; no component knows about it.
 

@@ -26,6 +26,13 @@
     height: 100%;
   }
 
+  @media (width >= 1240px) {
+    /* Of the sun only a splinter would be left at the edge. */
+    .screen :global(circle) {
+      display: none;
+    }
+  }
+
   .row {
     position: absolute;
     right: 5px;

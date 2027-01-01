@@ -63,6 +63,12 @@
     max-width: 52ch;
   }
 
+  @media (width >= 1240px) {
+    p {
+      max-width: 46ch;
+    }
+  }
+
   .act {
     justify-self: start;
   }

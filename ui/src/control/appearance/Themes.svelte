@@ -15,6 +15,8 @@
   const PAD = 6;
   /** Narrower than this, a dock is a smudge. */
   const LEAST = 250;
+  /** Where there is more room, the pictures get larger instead of more in a row. */
+  const MOST = 3;
 
   const entries = [...themes.values()];
   /** As text: only a real change counts. */
@@ -22,7 +24,7 @@
   const worn = $derived(entries.indexOf(entryOf(look.appearance.theme)));
 
   let room = $state(0);
-  const columns = $derived(Math.max(1, Math.floor((room + GAP) / (LEAST + GAP))));
+  const columns = $derived(Math.max(1, Math.min(MOST, Math.floor((room + GAP) / (LEAST + GAP)))));
   const rows = $derived(Math.ceil(entries.length / columns));
   const width = $derived(Math.max(0, (room - (columns - 1) * GAP) / columns - 2 * PAD));
   const height = $derived(Math.round(width * 0.47));

@@ -63,6 +63,14 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  @media (width >= 1240px) {
+    /* Each as wide as in a pair under the choice above. */
+    .switches {
+      max-width: calc(1.5 * var(--control));
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+  }
+
   @media (max-width: 800px) {
     .switches {
       grid-template-columns: 1fr;

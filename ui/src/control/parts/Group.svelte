@@ -45,6 +45,17 @@
     gap: 10px;
   }
 
+  @media (width >= 1240px) {
+    .group {
+      column-gap: clamp(16px, 1.3vw, 24px);
+      grid-template-columns: clamp(118px, 9vw, 168px) minmax(0, 1fr);
+    }
+
+    .body {
+      max-width: var(--control);
+    }
+  }
+
   @media (max-width: 800px) {
     .group {
       column-gap: 16px;

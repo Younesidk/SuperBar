@@ -267,3 +267,26 @@ The dock wears one theme and loads only that one. The Control Center loads all o
 - **The old theme is a copy of the page while it leaves.** So no `<canvas>`, and no state that lives only in JavaScript.
 - **An option** (two at most) is declared in `index.ts` and arrives in `theme.ts`. Damaged values never get there.
 - A widget is never edited for a theme. If one seems to need it, the contract is missing something.
+
+## 14. The Control Center
+
+A drawer: the tabs stand out of it, the sheet in front scrolls. It was designed for 920 x 660, and at least 720 x 520. At those sizes it is one column of 892 px.
+
+**One step, at 1240 CSS px of window.** From there on things stand side by side. It is the same number as for a small screen, and because it counts CSS pixels it is right at 125 and 150 % as well: a maximised window on a 1920 px screen has 1280 px at 150 %. Between the step and the largest screen, sizes follow the window with `clamp()`, `vw` and `vh`. The measures every page shares (`--page`, `--gutter`, `--halves`, `--control`, `--side`, `--room`) are at the top of `control.css`.
+
+| Page | At full size |
+|---|---|
+| Appearance | themes, and beside them the dock with everything that colours it. That side stays while the themes scroll |
+| Dock | the user's own dock on their whole screen, below it what changes it |
+| Islands | the whole dock, and below it every island under its place there. An island that is off leaves an empty shelf |
+| Apps | the pins on a sheet, "From Windows" beside it, the dock below. With many pins the dock makes room |
+| Updates | version and buttons, and beside them the notes on a sheet, in up to three columns |
+| About | the logo in the landscape of the wallpaper, and everything else beside it. The last line stands on the picture's lower edge |
+
+- **Only CSS changes the layout.** The same components stand in other places, so open options, the focus, the scroll position and a running drag survive. What only a large window shows is in the page at every size (`.leaflet`, `DockPicture`), out of sight and out of the browser's way.
+- **The first picture after a resize is the last one.** A dock takes its time when something on it gets wider, but not when only the window did. `parts/settle.ts` lets every dock that is off measure itself again, and ends every movement before the picture is made.
+- **Previews are the real dock** (`DockPicture`, `MyDock`): real islands, the user's own apps, theme and order. They stand still, answer no pointer, and are drawn when the page is there.
+- Text stays under 70 characters a line. Choices and switches stop at 708 px: more room goes to what there is to look at.
+- The reading order is the order on the page and the order of the Tab key.
+
+`scripts/dev/controlshots.mjs` takes pictures of every page at 1280, 1366, 1920, 2560 and half a screen, drags the window from the smallest size to the largest, and maximises it in every state. `scripts/dev/controlsame.mjs` proves that two versions look the same below the step, to the pixel.

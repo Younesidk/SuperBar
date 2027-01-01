@@ -3,6 +3,8 @@
   import { mergeOrder } from '../../dock/order';
   import { islands } from '../../islands';
   import { change } from '../change.svelte';
+  import DockPicture from '../parts/DockPicture.svelte';
+  import { MyDock } from '../parts/mydock.svelte';
   import { inList, settle, Sorter } from '../parts/sort.svelte';
   import IslandCard from './IslandCard.svelte';
 
@@ -22,11 +24,20 @@
   let open = $state<string | null>(null);
   // With `open` in it the list is a new one when options unfold, and the cards below slide instead of jumping.
   const cards = $derived(sorter.sorted(known, (card) => card.settings.id).map((card) => ({ ...card, open: card.settings.id === open })));
+
+  /** In a large window the whole dock stands above the list, and every island of the list right under its place on it. */
+  const mine = new MyDock(() => cards.flatMap(({ settings }) => (settings.enabled ? [settings.id] : [])), { close: true });
 </script>
 
 <svelte:window onkeydown={(event) => event.key === 'Escape' && sorter.cancel()} />
 
-<p class="note">Top to bottom here is left to right on the dock. Drag an island to move it.</p>
+<div class="top">
+  <div>
+    <h2>Your dock</h2>
+    <p class="note">Top to bottom here is left to right on the dock. Drag an island to move it.</p>
+  </div>
+  <div class="whole"><DockPicture {mine} /></div>
+</div>
 
 <ul {@attach sorter.home} onpointermove={sorter.move} onpointerup={sorter.up} onpointercancel={sorter.cancel}>
   {#each cards as { settings, island, open: unfolded }, i (settings.id)}
@@ -36,6 +47,7 @@
         <IslandCard
           {island}
           {settings}
+          {mine}
           open={unfolded}
           first={i === 0}
           last={i === cards.length - 1}
@@ -52,6 +64,11 @@
 <style>
   .note {
     padding-bottom: 14px;
+  }
+
+  h2 {
+    display: none;
+    font: var(--type-title);
   }
 
   ul {
@@ -87,5 +104,35 @@
 
   li:has(.held) :global(*) {
     cursor: grabbing;
+  }
+
+  /* The dock in one piece, and below it taken apart. */
+  @media (width >= 1240px) {
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+      display: grid;
+      padding-bottom: 10px;
+      background: var(--surface);
+      grid-template-columns: var(--side) minmax(0, 1fr);
+    }
+
+    h2 {
+      display: block;
+    }
+
+    .top > div:first-child {
+      align-self: end;
+      padding-bottom: 8px;
+    }
+
+    .note {
+      padding: 2px var(--gutter) 0 0;
+    }
+
+    .whole {
+      --picture: clamp(112px, calc(var(--room) - 740px), 480px);
+    }
   }
 </style>

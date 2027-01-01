@@ -124,6 +124,16 @@
     transform: translateY(1px);
   }
 
+  @media (width >= 1240px) {
+    .choice {
+      max-width: var(--control);
+    }
+
+    .words {
+      padding: 0 6px;
+    }
+  }
+
   .pictured button {
     padding: 6px 6px 4px;
     grid-template-rows: 1fr 40px;

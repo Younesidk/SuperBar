@@ -5,6 +5,7 @@
  *   NODE_ENV=development npx vite build --mode development --minify --outDir <folder>
  *   node scripts/dev/controlspeed.mjs <folder> [another folder ...]
  *
+ * WIDTH=1920 HEIGHTS=1032 is the window at full size, SECTION=islands another page as the one that opens.
  * It takes the median of three runs each, in turns, headless and without a server. RUNS=1 HEIGHTS=660 DETAIL=1 says where the time goes.
  */
 import { chromium } from 'playwright-core';
@@ -18,7 +19,12 @@ const executablePath = [
 ].find(existsSync);
 const RUNS = Number(process.env.RUNS ?? 3);
 const HEIGHTS = (process.env.HEIGHTS ?? '660,1260').split(',').map(Number);
+const WIDTH = Number(process.env.WIDTH ?? 920);
+const SECTION = process.env.SECTION ?? 'appearance';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+/** From memory: Windows scans a freshly built file each time it is opened, and the newer folder would look slower. */
+const files = new Map();
+const read = (file) => files.get(file) ?? files.set(file, readFileSync(file)).get(file);
 const median = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 
 /** The longest single piece of work of the page, in ms, between two moments. */
@@ -51,10 +57,10 @@ async function traced(cdp, work) {
 }
 
 async function run(browser, folder, height) {
-  const page = await browser.newPage({ viewport: { width: 920, height } });
+  const page = await browser.newPage({ viewport: { width: WIDTH, height } });
   await page.route('**/*', (route) => {
     const file = join(folder, new URL(route.request().url()).pathname);
-    return existsSync(file) ? route.fulfill({ body: readFileSync(file), contentType: TYPES[extname(file)] ?? 'application/octet-stream' }) : route.fulfill({ status: 404 });
+    return existsSync(file) ? route.fulfill({ body: read(file), contentType: TYPES[extname(file)] ?? 'application/octet-stream' }) : route.fulfill({ status: 404 });
   });
   await page.addInitScript(() => {
     let mock;
@@ -67,7 +73,7 @@ async function run(browser, folder, height) {
     }).observe(document, { childList: true, subtree: true });
   });
   const cdp = await page.context().newCDPSession(page);
-  const url = 'http://control.test/control.html?mode=light&hue=48&chroma=0.09';
+  const url = 'http://control.test/control.html?mode=light&hue=48&chroma=0.09#' + SECTION;
   await page.goto(url); // The second visit has everything compiled, like every opening after the first.
   await page.waitForTimeout(300);
   // By way of an empty page, or else taking down the old one counts as opening the new one.
@@ -139,7 +145,7 @@ for (const height of HEIGHTS) {
     const round = [...folders.entries()];
     for (const [k, folder] of i % 2 ? round.toReversed() : round) found[k].push(await run(browser, folder, height));
   }
-  console.log(`\nwindow of 920 x ${height}`);
+  console.log(`\nwindow of ${WIDTH} x ${height}`);
   for (const name of Object.keys(found[0][0])) console.log(`  ${name.padEnd(44)}${found.map((runs) => median(runs.map((r) => r[name])).toFixed(1).padStart(10)).join('')}`);
 }
 await browser.close();

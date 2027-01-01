@@ -11,7 +11,8 @@ export default defineConfig({
   plugins: [svelte({ configFile: at('./svelte.config.js') })],
   resolve: { alias: { $design: at('./ui/src/lib/design'), $lib: at('./ui/src/lib') } },
   // 5317 is the port in tauri.conf.json. The playground runs beside it: `npx vite --port 5320`.
-  server: { port: 5317, strictPort: true, host: '127.0.0.1' },
+  // The whole project, because the release notes are in docs.
+  server: { port: 5317, strictPort: true, host: '127.0.0.1', fs: { allow: [at('.')] } },
   build: {
     outDir: at('./dist'),
     emptyOutDir: true,

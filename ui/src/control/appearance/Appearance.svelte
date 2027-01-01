@@ -43,72 +43,76 @@
 </script>
 
 <div class="appearance">
-  <Themes {queue} />
-  <ThemeOptions {entry} />
+  <div>
+    <Themes {queue} />
+    <ThemeOptions {entry} />
+  </div>
 
-  <div class="stage"><Stage size={appearance.size} {queue} /></div>
+  <div class={['see', { told: entry.fixedSize }]}>
+    <div class="stage"><Stage size={appearance.size} {queue} /></div>
 
-  <Group name="Light or dark">
-    <Choice
-      label="Light or dark"
-      value={appearance.mode}
-      options={[
-        { value: 'light', label: 'Light', icon: 'sun' },
-        { value: 'dark', label: 'Dark', icon: 'moon' },
-        { value: 'system', label: 'Match Windows', icon: 'monitor' },
-      ]}
-      onchange={(mode) => look.set({ mode })}
-    />
-  </Group>
+    <Group name="Light or dark">
+      <Choice
+        label="Light or dark"
+        value={appearance.mode}
+        options={[
+          { value: 'light', label: 'Light', icon: 'sun' },
+          { value: 'dark', label: 'Dark', icon: 'moon' },
+          { value: 'system', label: 'Match Windows', icon: 'monitor' },
+        ]}
+        onchange={(mode) => look.set({ mode })}
+      />
+    </Group>
 
-  <Group name="Size" note={entry.fixedSize}>
-    <Choice
-      label="Size"
-      value={entry.fixedSize ? 'medium' : appearance.size}
-      disabled={Boolean(entry.fixedSize)}
-      options={[
-        { value: 'small', label: 'Small' },
-        { value: 'medium', label: 'Medium' },
-        { value: 'large', label: 'Large' },
-      ]}
-      onchange={(size) => look.set({ size })}
-    />
-  </Group>
+    <Group name="Size" note={entry.fixedSize}>
+      <Choice
+        label="Size"
+        value={entry.fixedSize ? 'medium' : appearance.size}
+        disabled={Boolean(entry.fixedSize)}
+        options={[
+          { value: 'small', label: 'Small' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'large', label: 'Large' },
+        ]}
+        onchange={(size) => look.set({ size })}
+      />
+    </Group>
 
-  <Group name="Colour">
-    <Choice
-      label="Colour"
-      value={appearance.colour.source}
-      options={[
-        { value: 'wallpaper', label: 'From the wallpaper' },
-        { value: 'manual', label: 'My own' },
-      ]}
-      onchange={source}
-    />
-    {#if appearance.colour.source === 'manual'}
-      <div class="own">
-        <Swatches {seed} {mode} onchange={wear} />
-        <Bar
-          label="Hue"
-          text={hueName(seed.hue)}
-          value={seed.hue / 360}
-          step={1 / 72}
-          chips={hueStrip(seed.chroma, mode)}
-          {held}
-          onchange={(v) => wear({ hue: Math.min(359, v * 360), chroma: strong })}
-        />
-        <Bar
-          label="Strength"
-          text="{Math.round((strong / MOST_CHROMA) * 100)} %"
-          value={strong / MOST_CHROMA}
-          step={1 / 20}
-          chips={chromaStrip(seed.hue, mode)}
-          {held}
-          onchange={(v) => wear({ hue: seed.hue, chroma: v * MOST_CHROMA })}
-        />
-      </div>
-    {/if}
-  </Group>
+    <Group name="Colour">
+      <Choice
+        label="Colour"
+        value={appearance.colour.source}
+        options={[
+          { value: 'wallpaper', label: 'From the wallpaper' },
+          { value: 'manual', label: 'My own' },
+        ]}
+        onchange={source}
+      />
+      {#if appearance.colour.source === 'manual'}
+        <div class="own">
+          <Swatches {seed} {mode} onchange={wear} />
+          <Bar
+            label="Hue"
+            text={hueName(seed.hue)}
+            value={seed.hue / 360}
+            step={1 / 72}
+            chips={hueStrip(seed.chroma, mode)}
+            {held}
+            onchange={(v) => wear({ hue: Math.min(359, v * 360), chroma: strong })}
+          />
+          <Bar
+            label="Strength"
+            text="{Math.round((strong / MOST_CHROMA) * 100)} %"
+            value={strong / MOST_CHROMA}
+            step={1 / 20}
+            chips={chromaStrip(seed.hue, mode)}
+            {held}
+            onchange={(v) => wear({ hue: seed.hue, chroma: v * MOST_CHROMA })}
+          />
+        </div>
+      {/if}
+    </Group>
+  </div>
 </div>
 
 <style>
@@ -125,5 +129,47 @@
   .own {
     display: grid;
     gap: 4px;
+  }
+
+  /* All themes on one side, and on the other the dock with everything that colours it. */
+  @media (width >= 1240px) {
+    .appearance {
+      display: grid;
+      align-items: start;
+      gap: var(--gutter);
+      grid-template-columns: var(--halves);
+    }
+
+    /* As high as the page, or else the dock in it could not stay while the themes go by. */
+    .see {
+      align-self: stretch;
+    }
+
+    /* The note about the size needs some room of its own. */
+    .told {
+      --least: 124px;
+      --below: 494px;
+    }
+
+    .stage {
+      /* What the three choices and an own colour need below it is always there. */
+      --stage: clamp(var(--least, 168px), calc(var(--room) - var(--below, 450px)), 760px);
+
+      padding: 0 0 26px;
+      margin: 0;
+    }
+  }
+
+  /* High enough for all of it: then all of it stays. */
+  @media (width >= 1240px) and (height >= 680px) {
+    .see {
+      position: sticky;
+      top: 0;
+      align-self: start;
+    }
+
+    .stage {
+      position: static;
+    }
   }
 </style>

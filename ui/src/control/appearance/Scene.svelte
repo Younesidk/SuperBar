@@ -13,7 +13,9 @@
   import { acrossOf, toLinear } from '$design/spring';
   import { Change } from '../../dock/change.svelte';
   import Row from '../../dock/Row.svelte';
+  import { placesOf, type Arrangement } from '../../dock/order';
   import type { Theme } from '../../themes/contract';
+  import { settles } from '../parts/settle';
   import { StillHost } from '../islands/StillHost';
   import { cast } from './cast.svelte';
 
@@ -29,22 +31,39 @@
     open?: string | null;
     /** Turns into another theme the way the real dock does. Otherwise it is simply there. */
     turns?: boolean;
+    /** What an island has to say. */
+    dataOf?: (id: string) => unknown;
+    /** For whoever wants to know where the islands stand. */
+    dock?: Dock;
+    /**
+     * The screen it stands on. Without one there is room enough for every theme with a card open, so that no app has to
+     * step aside, and few words on the islands: then the picture is about the shape. What is not in the picture is cut off.
+     */
+    screen?: { readonly width: number; readonly taskbar: number; readonly arrangement: Arrangement } | null;
   }
 
-  const { theme, ids, width, view, open = null, turns = false }: Props = $props();
+  const { theme, ids, width, view, open = null, turns = false, dataOf = (id) => cast.dataOf(id), dock: given, screen = null }: Props = $props();
 
-  /** Enough for every theme with a card open, so that no app has to step aside. What is not in the picture is cut off. */
   const ROOM = 1400;
 
-  const dock = untrack(() => new Dock(theme));
-  dock.viewport = ROOM;
+  const dock = untrack(() => given ?? new Dock(theme));
+  const room = $derived(screen?.width ?? ROOM);
   let scene = $state<HTMLElement>();
   let stand: HTMLElement;
   const change = new Change(dock, () => stand);
   onDestroy(() => change.stop());
+  onDestroy(settles(dock, () => stand));
 
   $effect.pre(() => {
-    dock.order = ids.map((id) => ({ id, zone: 'center' }));
+    dock.viewport = room;
+    if (screen) dock.taskbarHeight = screen.taskbar;
+  });
+  $effect.pre(() => {
+    const order = placesOf(ids, screen?.arrangement ?? 'centre');
+    untrack(() => {
+      dock.pace = dock.theme.motion.slide;
+      dock.order = order;
+    });
   });
   $effect(() => {
     const next = theme;
@@ -63,7 +82,7 @@
    */
   function raise(node: HTMLElement) {
     stand = node;
-    const row = untrack(() => mount(Row, { target: node, props: { dock, hostOf, dataOf: (id) => cast.dataOf(id), get ids() { return ids; } } }));
+    const row = untrack(() => mount(Row, { target: node, props: { dock, hostOf, dataOf: (id: string) => dataOf(id), get ids() { return ids; } } }));
     return () => void unmount(row);
   }
 
@@ -80,6 +99,15 @@
   });
 
   const at = $derived(dock.layout.rects.size > 0 ? view(dock) : null);
+  let framed = 0;
+  /** A picture that gets another size follows at once, and only what happens in it takes its time. */
+  const follows = $derived.by(() => {
+    void at;
+    const resized = width !== framed;
+    // The first time counts as well: until there is something to see, nothing has a place to come from.
+    if (at) framed = width;
+    return resized;
+  });
   // `will-change` below: drawn in full size and then made smaller as a whole. Otherwise each part of a shape is rounded on
   // its own and hairlines show between them. Larger than full size that would be blurred.
   /** The eye steps back with the same spring the island opens on. */
@@ -88,13 +116,13 @@
 
 <svelte:boundary onerror={(error) => console.error(`the theme ${theme.id} cannot be drawn`, error)}>
   <div
-    class="scene"
+    class={['scene', { few: !screen || room < 1240, all: screen && room > 1380 }]}
     bind:this={scene}
     ontransitionend={(event) => event.target === scene && dock.openId === null && (moving = false)}
-    style:width="{ROOM}px"
+    style:width="{room}px"
     style:transform={at ? `translateX(${(width / 2 - at.x * at.scale).toFixed(2)}px) scale(${at.scale.toFixed(4)})` : null}
     style:will-change={at && at.scale <= 1 ? 'transform' : null}
-    style:transition={moving ? `transform ${pace.duration}ms ${pace.easing}` : null}
+    style:transition={moving ? `transform ${pace.duration}ms ${pace.easing}` : follows ? 'none' : null}
   >
     <div class="stand" style:bottom="{dock.theme.geometry.bottom}px" {@attach raise}></div>
   </div>
@@ -125,10 +153,15 @@
     }
   }
 
-  /* Few words, however wide this window is: the picture is about the shape. */
-  .scene :global(.rest .words),
-  .scene :global(.rest .date) {
+  /* As much as the dock itself would say on its screen, however wide this window is. */
+  .few :global(.rest .words),
+  .few :global(.rest .date) {
     display: none;
+  }
+
+  .all :global([data-island] .rest .words),
+  .all :global([data-island] .rest .date) {
+    display: block;
   }
 
   @media (prefers-reduced-motion: reduce) {
