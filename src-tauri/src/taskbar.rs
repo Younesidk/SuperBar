@@ -129,12 +129,7 @@ pub fn height(display_scale: f64, monitor_height: i32) -> i32 {
     resolve_height(appbar, window, scale, monitor_height)
 }
 
-fn resolve_height(
-    appbar: Option<(u32, RECT)>,
-    window: Option<RECT>,
-    display_scale: f64,
-    monitor_height: i32,
-) -> i32 {
+fn resolve_height(appbar: Option<(u32, RECT)>, window: Option<RECT>, display_scale: f64, monitor_height: i32) -> i32 {
     let min_px = (MIN_HEIGHT_CSS * display_scale).round() as i32;
     let max_px = ((MAX_HEIGHT_CSS * display_scale).round() as i32).min(monitor_height / 3);
     let valid = |h: i32| h >= min_px && h <= max_px;
@@ -441,34 +436,16 @@ mod tests {
         assert_eq!(resolve_height(Some((ABE_BOTTOM, rect(0, 1024, 1920, 1080))), None, 1.0, 1080), 56);
         // Auto-hidden thin strip (2 px) in ABM_GETTASKBARPOS is ignored in favour of GetWindowRect.
         assert_eq!(
-            resolve_height(
-                Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))),
-                Some(rect(0, 1078, 1920, 1150)),
-                1.5,
-                1080,
-            ),
+            resolve_height(Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))), Some(rect(0, 1078, 1920, 1150)), 1.5, 1080,),
             72
         );
         // Thin strip everywhere falls back to 48 scaled px.
         assert_eq!(
-            resolve_height(
-                Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))),
-                Some(rect(0, 1078, 1920, 1080)),
-                1.5,
-                1080,
-            ),
+            resolve_height(Some((ABE_BOTTOM, rect(0, 1078, 1920, 1080))), Some(rect(0, 1078, 1920, 1080)), 1.5, 1080,),
             72
         );
         // Side-docked vertical taskbar falls back to 48 scaled px.
-        assert_eq!(
-            resolve_height(
-                Some((0, rect(0, 0, 62, 1080))),
-                Some(rect(0, 0, 62, 1080)),
-                1.0,
-                1080,
-            ),
-            48
-        );
+        assert_eq!(resolve_height(Some((0, rect(0, 0, 62, 1080))), Some(rect(0, 0, 62, 1080)), 1.0, 1080,), 48);
         // Explorer absent falls back to 48 scaled px.
         assert_eq!(resolve_height(None, None, 1.25, 1080), 60);
     }
