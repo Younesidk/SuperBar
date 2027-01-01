@@ -5,4 +5,8 @@ export type DockSettings = { arrangement: Arrangement, hideTaskbar: boolean, aut
 /**
  * Ctrl + Alt + D moves the keyboard focus to the dock.
  */
-keyboardShortcut: boolean, };
+keyboardShortcut: boolean, 
+/**
+ * Windows + number opens the app at that position on the dock.
+ */
+numberKeys: boolean, };

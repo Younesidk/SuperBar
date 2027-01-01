@@ -125,6 +125,13 @@ pub fn group<'a>(pins: &'a [Pin], follow: bool, windows: &'a [Window], manual: &
     arrange(groups, |group| group.key.clone(), manual)
 }
 
+/// The app at a position, counted from 0, in the order the page shows them (`seen`). What it has not shown yet comes last.
+pub fn numbered<'a>(seen: &'a [String], groups: &'a [Group], index: usize) -> Option<&'a str> {
+    let there = seen.iter().filter(|key| groups.iter().any(|group| group.key == **key));
+    let new = groups.iter().map(|group| &group.key).filter(|key| !seen.contains(key));
+    there.chain(new).nth(index).map(String::as_str)
+}
+
 /// Pinned in Windows, hidden here.
 pub fn hidden_pins(pins: &[Pin], follow: bool) -> impl Iterator<Item = &Pin> {
     pins.iter().filter(move |pin| follow && pin.hidden && pin.pinned_in_windows && !is_shown(pin, follow))
@@ -427,5 +434,22 @@ mod tests {
         let state = state(&[], true, &group(&[], true, &windows, &[]), Some(8), |_| Look::default());
         let flags: Vec<_> = state.items[0].windows.iter().map(|w| (w.id, w.active, w.minimised, w.attention)).collect();
         assert_eq!(flags, [(7, false, true, true), (8, true, false, false)]);
+    }
+
+    #[test]
+    fn a_number_counts_what_is_seen() {
+        let pins = [pin("C:\\a.exe", None), pin("C:\\b.exe", None)];
+        let windows = [window(1, "C:\\run.exe", None), window(2, "C:\\new.exe", None)];
+        let groups = group(&pins, false, &windows, &[]);
+        let all = |seen: &[&str]| {
+            let seen: Vec<String> = seen.iter().map(|key| (*key).to_owned()).collect();
+            (0..6).map_while(|index| numbered(&seen, &groups, index).map(str::to_owned)).collect::<Vec<_>>()
+        };
+        let (a, b, run, new) = ("c:\\a.exe", "c:\\b.exe", "c:\\run.exe", "c:\\new.exe");
+        assert_eq!(all(&[]), [a, b, run, new], "before the page said anything");
+        // No room for b: it is behind "+N", after everything in the row.
+        assert_eq!(all(&[a, run, new, b]), [a, run, new, b]);
+        assert_eq!(all(&[b, a, run]), [b, a, run, new], "just opened");
+        assert_eq!(all(&[a, "c:\\closed.exe", b, run, new]), [a, b, run, new], "just closed");
     }
 }

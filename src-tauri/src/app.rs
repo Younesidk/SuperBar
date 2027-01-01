@@ -43,6 +43,11 @@ pub struct App {
     restarting: AtomicBool,
 }
 
+/// Windows + number means the apps on the dock, so there have to be some.
+fn wants_number_keys(settings: &Settings) -> bool {
+    settings.dock.number_keys && settings.islands.iter().any(|island| island.id == "apps" && island.enabled)
+}
+
 /// What a change of the settings means for the taskbar: `None` leaves it as it is. After `--restore-taskbar` it stays
 /// visible, whatever else is changed.
 fn taskbar_wish(before: Option<&Settings>, now: &Settings) -> Option<bool> {
@@ -60,6 +65,7 @@ impl App {
     fn apply_settings(&self, before: Option<&Settings>, settings: &Settings) {
         self.hub.publish(StateMessage::Settings(settings.clone()));
         let (shortcut, taskbar) = (settings.dock.keyboard_shortcut, taskbar_wish(before, settings));
+        let number_keys = wants_number_keys(settings);
         let zoom = settings.appearance.effective_zoom();
         if let Some(window) = self.handle.get_webview_window(dock::LABEL)
             && let Err(e) = window.set_zoom(zoom)
@@ -69,6 +75,7 @@ impl App {
         self.shell.run(move |state| {
             state.set_zoom(zoom);
             state.set_focus_shortcut(shortcut);
+            state.set_number_keys(number_keys);
             if let Some(hide) = taskbar {
                 state.set_taskbar_hidden(hide);
             }
@@ -397,6 +404,17 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_and_a_number_need_the_switch_and_the_apps() {
+        let mut settings = Settings::default();
+        assert!(wants_number_keys(&settings), "on from the start");
+        settings.dock.number_keys = false;
+        assert!(!wants_number_keys(&settings));
+        settings.dock.number_keys = true;
+        settings.islands.iter_mut().filter(|island| island.id == "apps").for_each(|island| island.enabled = false);
+        assert!(!wants_number_keys(&settings));
+    }
 
     #[test]
     fn only_its_own_setting_moves_the_taskbar() {

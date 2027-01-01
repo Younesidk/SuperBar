@@ -7,6 +7,7 @@ mod appbar;
 pub mod flyouts;
 pub mod keys;
 pub mod monitor;
+mod number_keys;
 mod wake;
 
 use std::cell::RefCell;
@@ -38,6 +39,7 @@ use crate::hub::Hub;
 use crate::taskbar;
 use appbar::AppBar;
 use monitor::Monitor;
+use number_keys::{NumberKeys, Press};
 use wake::{Answer, Power, Wake};
 
 pub const CLASS_NAME: PCWSTR = w!("SuperBar.Shell");
@@ -101,6 +103,11 @@ pub enum ShellEvent {
     Suspended(bool),
     /// No island has been open for a while (true), or one opens now (false).
     AtRest(bool),
+    /// Windows + number: the app at this position, counted from 0.
+    Number {
+        index: usize,
+        new_window: bool,
+    },
 }
 
 type Listener = Box<dyn FnMut(&ShellEvent) + Send>;
@@ -139,6 +146,8 @@ pub struct ShellState {
     guard_quiet: u32,
     peeking: bool,
     foreground_hook: Option<HWINEVENTHOOK>,
+    wants_number_keys: bool,
+    number_keys: Option<NumberKeys>,
 
     shell_says_fullscreen: bool,
     fullscreen: bool,
@@ -337,6 +346,8 @@ fn run_thread(hub: Hub, slot: &AtomicIsize, ready: &std::sync::mpsc::Sender<Resu
                 0,
                 WINEVENT_OUTOFCONTEXT,
             )),
+            wants_number_keys: false,
+            number_keys: None,
             shell_says_fullscreen: false,
             fullscreen: false,
             locked: false,
@@ -476,6 +487,11 @@ unsafe extern "system" fn on_foreground(_: HWINEVENTHOOK, _: u32, window: HWND, 
             post_task(own, Box::new(move |state| state.foreground_changed(hwnd(id))));
         }
     });
+}
+
+/// Called by the keyboard hook, so it only leaves a note.
+fn number_pressed(press: Press) {
+    post_task(hwnd(SHELL_WINDOW.load(Ordering::Acquire)), Box::new(move |state| state.number_pressed(press)));
 }
 
 impl ShellState {
@@ -751,6 +767,7 @@ impl ShellState {
         self.wake.handled(Instant::now());
         log::info!("resumed: running the wake-up steps");
         self.display_changed();
+        self.renew_number_keys();
         self.emit(&ShellEvent::Resumed);
     }
 
@@ -795,6 +812,9 @@ impl ShellState {
     fn set_locked(&mut self, locked: bool) {
         if locked != self.locked {
             self.change_suspension(|state| state.locked = locked);
+            if !locked {
+                self.renew_number_keys();
+            }
         }
     }
 
@@ -876,6 +896,7 @@ impl ShellState {
         // It may have been shown between hiding it and hooking it.
         taskbar::hide_window(window);
         self.start_guard();
+        self.update_number_keys();
     }
 
     /// Checks for a moment that the taskbar really stays hidden. One hide is not enough: Explorer shows its taskbar
@@ -912,6 +933,7 @@ impl ShellState {
             // Nothing is left to peek at.
             self.apply_dock_visibility();
         }
+        self.update_number_keys();
     }
 
     /// Second line of defence. Explorer has been seen to bring its taskbar back without the hook noticing.
@@ -949,6 +971,7 @@ impl ShellState {
         let Some(window) = self.hidden_taskbar else { return };
         self.peeking = true;
         HIDDEN_TASKBAR.store(0, Ordering::Release);
+        self.update_number_keys();
         self.apply_dock_visibility();
         taskbar::show_window(window);
         // Focus on the tray keeps an auto-hidden taskbar up.
@@ -976,6 +999,7 @@ impl ShellState {
             taskbar::hide_window(window);
             self.start_guard();
         }
+        self.update_number_keys();
         self.apply_dock_visibility();
     }
 
@@ -1060,6 +1084,38 @@ impl ShellState {
                 log::warn!("Ctrl+Alt+D is taken by another app: {e}");
             }
         }
+    }
+
+    /// Windows + number opens what is on the dock. `on`: the user wants it, and there are apps on the dock.
+    pub fn set_number_keys(&mut self, on: bool) {
+        self.wants_number_keys = on;
+        self.update_number_keys();
+    }
+
+    /// The keys are only ours while the dock stands in for the taskbar. On the Windows taskbar they mean its own apps.
+    fn update_number_keys(&mut self) {
+        let wanted = self.wants_number_keys && self.hidden_taskbar.is_some() && !self.peeking;
+        if wanted != self.number_keys.is_some() {
+            self.number_keys = if wanted { NumberKeys::start() } else { None };
+            log::info!(
+                "Windows + number belongs to {}",
+                if self.number_keys.is_some() { "the dock" } else { "Windows" }
+            );
+        }
+    }
+
+    fn renew_number_keys(&self) {
+        if let Some(keys) = &self.number_keys {
+            keys.install_again();
+        }
+    }
+
+    fn number_pressed(&mut self, Press { index, new_window }: Press) {
+        if self.island_open {
+            // An open card closes, as after a click on an app.
+            self.hub.signal(Signal::ClickOutside);
+        }
+        self.emit(&ShellEvent::Number { index, new_window });
     }
 
     fn focus_dock(&self) {

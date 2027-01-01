@@ -221,14 +221,17 @@ pub fn is_flyout(window: HWND) -> bool {
 }
 
 /// While a flyout is open, Windows lets nobody bring a window to the front. A click on the Windows taskbar closes it.
-/// A click on the dock does not, because the dock never takes the focus.
-fn close_flyout() {
+/// A click on the dock does not, because the dock never takes the focus. True when there was one.
+fn close_flyout() -> bool {
     // SAFETY: no arguments.
     let is_open = || is_flyout(unsafe { GetForegroundWindow() });
+    if !is_open() {
+        return false;
+    }
     // The first Escape may only empty the search box.
     for _ in 0..3 {
         if !is_open() || !keys::chord(&[VK_ESCAPE]) {
-            return;
+            return true;
         }
         let start = Instant::now();
         while is_open() && start.elapsed() < Duration::from_millis(250) {
@@ -236,15 +239,38 @@ fn close_flyout() {
         }
     }
     log::info!("a flyout of windows did not close");
+    true
 }
 
 /// Windows only lets a process change the foreground window if it got the last input. The clicks on the dock go to the
 /// webview's process, not to ours, so we send ourselves one: a mouse event that moves nothing and presses nothing.
-pub fn earn_foreground() {
-    close_flyout();
+/// True when a flyout had to close for it.
+pub fn earn_foreground() -> bool {
+    let closed = close_flyout();
     let nothing = INPUT { r#type: INPUT_MOUSE, ..Default::default() };
     // SAFETY: one whole INPUT, and its size.
     unsafe { SendInput(&[nothing], size_of::<INPUT>() as i32) };
+    closed
+}
+
+/// A flyout that closes gives the focus back to the app from before, and does so a moment after it is gone. Whoever
+/// came to the front in between loses it again, so this looks for a while and takes it back once.
+fn keep_forward(window: HWND) {
+    // SAFETY: questions about windows; dead handles only make them fail.
+    let owner = |window| unsafe { GetAncestor(window, GA_ROOTOWNER) };
+    let start = Instant::now();
+    while start.elapsed() < Duration::from_millis(250) {
+        std::thread::sleep(Duration::from_millis(10));
+        // SAFETY: no arguments.
+        let front = unsafe { GetForegroundWindow() };
+        // Nobody at all: the focus is moving. A dialog of the same app is as good.
+        if !front.is_invalid() && owner(front) != owner(window) {
+            earn_foreground();
+            // SAFETY: a dead handle makes it fail harmlessly.
+            let _ = unsafe { SetForegroundWindow(window) };
+            return;
+        }
+    }
 }
 
 pub fn focus(window: isize) {
@@ -272,7 +298,7 @@ fn show(window: HWND, how: SHOW_WINDOW_CMD, command: u32) {
 
 fn bring_forward(window: isize) {
     let window = handle(window);
-    earn_foreground();
+    let after_flyout = earn_foreground();
     // SAFETY: a dead handle makes every call fail harmlessly.
     unsafe {
         if IsIconic(window).as_bool() {
@@ -287,6 +313,8 @@ fn bring_forward(window: isize) {
             log::info!(
                 "windows refused to bring a window to the front (an app with more rights is there: {outranked})"
             );
+        } else if after_flyout {
+            keep_forward(target);
         }
     }
 }

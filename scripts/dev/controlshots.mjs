@@ -244,6 +244,7 @@ const switches = [
   ['dock', 'Hide the dock when idle', (s) => s.dock.autoHide],
   ['dock', 'Start with Windows', (s) => s.dock.startWithWindows],
   ['dock', 'Keyboard shortcut to the dock', (s) => s.dock.keyboardShortcut],
+  ['dock', 'Open apps with Windows + number', (s) => s.dock.numberKeys],
   ['apps', 'Also show apps pinned to the Windows taskbar', (s) => s.apps.followWindowsPins],
   ['updates', 'Check for updates automatically', (s) => s.updates.checkAutomatically],
 ];
