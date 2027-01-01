@@ -81,7 +81,7 @@ Two lines each: what, and why. Newest at the bottom of each group.
 - **The state of Win, Shift, Ctrl and Alt is asked for at the press, not counted along.** A key that comes up on the lock screen is never seen, and Win would seem held for ever: then a typed 1 would open an app.
 - **The harmless key that keeps Start closed is sent inside the hook.** Everything else is handed over, but this cannot wait: Win may come up right after the hook returns.
 - **A number means what is seen: the row, then what is behind "+N".** Closed apps make room for running ones, and only the page knows which, so it tells the order (`seen`). In the list of the apps the numbers would be wrong as soon as "+N" appears.
-- **After a flyout closes, the app we brought forward is watched for a quarter of a second.** Windows gives the focus back to the app from before, about 16 ms after Start is gone and whoever has it by then. Found by `numbercheck.mjs`, and a click on the dock while Start is open went the same way.
+- **After a flyout closes, the app we brought forward is watched for a quarter of a second.** Windows gives the focus back to the app from before, about 16 ms after Start is gone and whoever has it by then. Found by `numbercheck.mjs`. Clicks on the dock had it too: with Start open, 8 of 12 lost the focus in 1.1.0, and none do now.
 - **With an app with administrator rights in front, Windows + number stays Explorer's.** Windows shows our hook nothing then. Asking for admin rights for this would be out of proportion, so it is in the README.
 
 ## When something breaks
