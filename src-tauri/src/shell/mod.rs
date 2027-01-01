@@ -120,6 +120,10 @@ pub struct ShellState {
     taskbar_created_message: u32,
 
     monitor: Monitor,
+    /// The monitor's own DPI scaling, without the dock's Small/Large zoom.
+    display_scale: f64,
+    /// Real height of the native Windows taskbar on the primary monitor, in physical pixels.
+    taskbar_height_px: i32,
     /// How large the user wants the dock.
     zoom: f64,
     dock: Option<HWND>,
@@ -303,13 +307,17 @@ fn run_thread(hub: Hub, slot: &AtomicIsize, ready: &std::sync::mpsc::Sender<Resu
         let _ = RegisterShellHookWindow(window);
         let _ = WTSRegisterSessionNotification(window, NOTIFY_FOR_THIS_SESSION);
 
+        let primary = Monitor::primary();
+        let taskbar_height_px = taskbar::height(primary.scale, primary.height());
         let state = ShellState {
             window,
             hub,
             listeners: Vec::new(),
             shell_hook_message: RegisterWindowMessageW(w!("SHELLHOOK")),
             taskbar_created_message: RegisterWindowMessageW(w!("TaskbarCreated")),
-            monitor: Monitor::primary(),
+            monitor: primary,
+            display_scale: primary.scale,
+            taskbar_height_px,
             zoom: 1.0,
             dock: None,
             dock_shown: false,
@@ -618,11 +626,28 @@ impl ShellState {
     pub fn set_zoom(&mut self, zoom: f64) {
         if (zoom - self.zoom).abs() > f64::EPSILON {
             self.zoom = zoom;
-            self.monitor = Monitor::primary().zoomed(zoom);
+            let primary = Monitor::primary();
+            self.display_scale = primary.scale;
+            self.monitor = primary.zoomed(zoom);
             self.place(false);
             // The size in CSS pixels changes even if the window stays where it is.
             self.publish();
         }
+    }
+
+    fn measure_taskbar(&mut self) -> bool {
+        let measured = taskbar::height(self.display_scale, self.monitor.height());
+        if measured != self.taskbar_height_px {
+            log::info!(
+                "native taskbar height: {} px ({:.2} CSS px at scale {})",
+                measured,
+                f64::from(measured) / self.display_scale,
+                self.display_scale
+            );
+            self.taskbar_height_px = measured;
+            return true;
+        }
+        false
     }
 
     pub fn set_reserve(&mut self, height: f64) {
@@ -677,21 +702,29 @@ impl ShellState {
             height: f64::from(self.monitor.to_pixels(DOCK_WINDOW_HEIGHT).min(self.monitor.height()))
                 / self.monitor.scale,
             scale: self.monitor.scale,
+            taskbar_height: f64::from(self.taskbar_height_px) / self.display_scale,
             suspended: self.suspended(),
             replaces_taskbar: self.hidden_taskbar.is_some(),
         }));
     }
 
     fn setting_changed(&mut self, is_work_area: bool, section: String) {
+        let taskbar_changed = self.measure_taskbar();
         if is_work_area {
             self.place(true);
+        }
+        if taskbar_changed {
+            self.publish();
         }
         self.emit(&ShellEvent::SettingChanged { section });
     }
 
     fn display_changed(&mut self) {
-        self.monitor = Monitor::primary().zoomed(self.zoom);
-        log::info!("display changed: {:?}", self.monitor);
+        let primary = Monitor::primary();
+        self.display_scale = primary.scale;
+        self.monitor = primary.zoomed(self.zoom);
+        self.measure_taskbar();
+        log::info!("display changed: {:?}, taskbar {} px", self.monitor, self.taskbar_height_px);
         self.place(false);
         self.publish();
         self.emit(&ShellEvent::DisplayChanged);
@@ -897,7 +930,10 @@ impl ShellState {
         // the record: it may be missing, or be left from a SuperBar that died.
         self.unguard_taskbar();
         self.app_bar.forget();
-        self.monitor = Monitor::primary().zoomed(self.zoom);
+        let primary = Monitor::primary();
+        self.display_scale = primary.scale;
+        self.monitor = primary.zoomed(self.zoom);
+        self.measure_taskbar();
         self.update_taskbar();
         if self.hidden_taskbar.is_none() {
             // Something that could not be undone while there was no Explorer.

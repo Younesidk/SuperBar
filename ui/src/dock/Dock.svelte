@@ -25,6 +25,7 @@
     if (!app.dock) return;
     dock.viewport = app.dock.width;
     dock.dpr = app.dock.scale;
+    dock.taskbarHeight = app.dock.taskbarHeight;
   });
 
   // ---- which islands, in which order ----
@@ -258,7 +259,7 @@
     shrink = setTimeout(() => tell([edgeOf(after, stageSize)]), settle);
   });
 
-  $effect(() => backend.dock({ type: 'reserve', height: autoHide ? 0 : dock.theme.geometry.reserve }));
+  $effect(() => backend.dock({ type: 'reserve', height: autoHide ? 0 : dock.reserve }));
 </script>
 
 <svelte:document onpointerenter={() => hide.pointer(true)} onpointerleave={() => hide.pointer(false)} />

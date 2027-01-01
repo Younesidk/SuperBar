@@ -60,7 +60,7 @@ impl App {
     fn apply_settings(&self, before: Option<&Settings>, settings: &Settings) {
         self.hub.publish(StateMessage::Settings(settings.clone()));
         let (shortcut, taskbar) = (settings.dock.keyboard_shortcut, taskbar_wish(before, settings));
-        let zoom = settings.appearance.size.zoom();
+        let zoom = settings.appearance.effective_zoom();
         if let Some(window) = self.handle.get_webview_window(dock::LABEL)
             && let Err(e) = window.set_zoom(zoom)
         {
@@ -226,7 +226,7 @@ fn dock_intent(app: State<'_, App>, window: tauri::WebviewWindow, intent: DockIn
         DockIntent::Ready => app.shell.run(|state| state.show_dock()),
         DockIntent::SetRegion { rects } => {
             if let (Some(hwnd), Ok(scale)) = (dock::handle(&app), window.scale_factor()) {
-                dock::set_region(hwnd, &rects, scale * app.settings.get().appearance.size.zoom());
+                dock::set_region(hwnd, &rects, scale * app.settings.get().appearance.effective_zoom());
             }
         }
         DockIntent::Reserve { height } => app.shell.run(move |state| state.set_reserve(height)),

@@ -27,7 +27,7 @@ const partOf = ({ key, points }: Piece, bottom: number): Part => {
 
 /** Everything on this dock that needs window, in the shape the theme gives it. */
 export function partsOf(theme: Pick<Theme, 'geometry' | 'outline'>, view: DockView, reach: Reach | null): readonly Part[] {
-  const { hit, above, bottom, row } = theme.geometry;
+  const { hit, above, bottom, row } = view.geometry;
   const over = reach ? view.islands.find((island) => island.id === reach.id) : undefined;
   if (hit === 'outline') {
     const parts = theme.outline(view).map((piece) => partOf(piece, bottom));

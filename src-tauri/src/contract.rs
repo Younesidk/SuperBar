@@ -59,6 +59,8 @@ pub struct DockState {
     pub width: f64,
     pub height: f64,
     pub scale: f64,
+    /// Height of the native Windows taskbar on this monitor, in CSS pixels at the monitor's own scaling (zoom 1).
+    pub taskbar_height: f64,
     /// Nothing should move, tick or load while this is true: a fullscreen app is in front, or the PC is locked.
     pub suspended: bool,
     /// False while the Windows taskbar is visible as well.
@@ -176,6 +178,16 @@ pub struct Appearance {
 
 /// What everyone has who never chose.
 pub const DEFAULT_THEME: &str = "islands";
+
+/// Themes whose total height is locked to the native Windows taskbar and never scaled by Small/Large.
+const FIXED_SIZE_THEMES: [&str; 1] = ["ledge"];
+
+impl Appearance {
+    /// The zoom factor applied to the dock window. Taskbar-height themes always stay at 1.0.
+    pub fn effective_zoom(&self) -> f64 {
+        if FIXED_SIZE_THEMES.contains(&self.theme.as_str()) { 1.0 } else { self.size.zoom() }
+    }
+}
 
 /// A theme that cannot be understood costs the theme, not all the other settings.
 fn or_default_theme<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> {
@@ -452,5 +464,22 @@ impl Default for AppsSettings {
 impl Default for UpdateSettings {
     fn default() -> Self {
         Self { check_automatically: true }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_size_themes_ignore_small_and_large_zoom() {
+        let mut appearance = Appearance { size: DockSize::Large, ..Appearance::default() };
+        assert!((appearance.effective_zoom() - 1.2).abs() < f64::EPSILON);
+        appearance.theme = "ledge".into();
+        assert!((appearance.effective_zoom() - 1.0).abs() < f64::EPSILON);
+        appearance.size = DockSize::Small;
+        assert!((appearance.effective_zoom() - 1.0).abs() < f64::EPSILON);
+        appearance.theme = "islands".into();
+        assert!((appearance.effective_zoom() - 0.9).abs() < f64::EPSILON);
     }
 }

@@ -92,6 +92,7 @@ const dock: DockState = {
   width: Number(query.get('width') ?? innerWidth),
   height: 680,
   scale: devicePixelRatio,
+  taskbarHeight: Number(query.get('taskbar') ?? 48),
   suspended: false,
   replacesTaskbar: true,
 };

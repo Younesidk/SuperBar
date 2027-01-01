@@ -38,6 +38,8 @@ export class Dock {
   /** Width of the screen in CSS pixels. */
   viewport = $state(1920);
   dpr = $state(1);
+  /** Height of the native Windows taskbar in CSS pixels at zoom 1. */
+  taskbarHeight = $state(48);
   /** Ids in reading order, with the zone each belongs to. Leaving one out removes its island. */
   order = $state.raw<readonly Place[]>([]);
   /** The island under the hand and its left edge. It follows the pointer, not the layout. */
@@ -83,6 +85,19 @@ export class Dock {
   /** Kept free at both ends of the screen. */
   get side(): number {
     return this.#overrides.side ?? this.theme.geometry.side;
+  }
+
+  /** Effective resting row height in CSS pixels. Follows the native taskbar for taskbar-height themes. */
+  get row(): number {
+    const { matchTaskbar, row, reserve } = this.theme.geometry;
+    if (!matchTaskbar) return row;
+    const headroom = Math.max(0, reserve - row);
+    return Math.max(30, this.taskbarHeight - headroom);
+  }
+
+  /** Space reserved at the bottom edge in CSS pixels. */
+  get reserve(): number {
+    return this.theme.geometry.matchTaskbar ? this.taskbarHeight : this.theme.geometry.reserve;
   }
 
   /** Where the islands would stand in this order. */
@@ -156,7 +171,10 @@ export class Dock {
         perch: perch && { ...perch, x: at + perch.x, y: y + perch.y, anchor: { ...perch.anchor, x: at + perch.anchor.x } },
       };
     });
-    return { viewport: this.viewport, geometry: this.theme.geometry, islands, apps: this.apps };
+    const geometry = this.theme.geometry.matchTaskbar
+      ? { ...this.theme.geometry, row: this.row, reserve: this.reserve }
+      : this.theme.geometry;
+    return { viewport: this.viewport, geometry, islands, apps: this.apps };
   }
 
   get openId(): string | null {

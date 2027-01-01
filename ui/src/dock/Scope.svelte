@@ -18,7 +18,7 @@
 <div
   class="scope"
   data-theme={theme.id}
-  style:--row="{theme.geometry.row}px"
+  style:--row="{dock.row}px"
   style:--spring-slide={curve(theme.motion.slide, springs.slide)}
   style:--spring-nudge={curve(theme.motion.nudge, springs.nudge)}
 >

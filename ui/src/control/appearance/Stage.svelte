@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import type { Dock } from '$design/dock.svelte';
   import type { DockSize } from '$lib/contract/DockSize';
+  import { entryOf } from '../../themes';
   import { worn } from '../../themes/worn.svelte';
   import Desk from '../parts/Desk.svelte';
   import { cast } from './cast.svelte';
@@ -26,7 +27,8 @@
     const { left, right } = spanOf(dock);
     // Where the largest does not fit, all three get smaller: what counts is the difference between them.
     const fit = Math.min(1, room / ((right - left + 2 * AIR) * ZOOM.large));
-    return { x: (left + right) / 2, scale: ZOOM[size] * fit };
+    const zoom = entryOf(dock.theme.id).fixedSize ? ZOOM.medium : ZOOM[size];
+    return { x: (left + right) / 2, scale: zoom * fit };
   }
 </script>
 

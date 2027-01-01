@@ -24,6 +24,7 @@
   onDestroy(() => queue.stop());
 
   const appearance = $derived(look.appearance);
+  const entry = $derived(entryOf(appearance.theme));
   const mode = $derived(look.now?.mode ?? 'dark');
   const seed = $derived(look.now?.seed ?? look.wallpaper);
   const held = $derived(accentOf(seed, mode));
@@ -43,7 +44,7 @@
 
 <div class="appearance">
   <Themes {queue} />
-  <ThemeOptions entry={entryOf(appearance.theme)} />
+  <ThemeOptions {entry} />
 
   <div class="stage"><Stage size={appearance.size} {queue} /></div>
 
@@ -60,10 +61,11 @@
     />
   </Group>
 
-  <Group name="Size">
+  <Group name="Size" note={entry.fixedSize}>
     <Choice
       label="Size"
-      value={appearance.size}
+      value={entry.fixedSize ? 'medium' : appearance.size}
+      disabled={Boolean(entry.fixedSize)}
       options={[
         { value: 'small', label: 'Small' },
         { value: 'medium', label: 'Medium' },
