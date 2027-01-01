@@ -52,7 +52,7 @@
   let stand: HTMLElement;
   const change = new Change(dock, () => stand);
   onDestroy(() => change.stop());
-  onDestroy(settles(dock));
+  onDestroy(settles(dock, () => stand));
 
   $effect.pre(() => {
     dock.viewport = room;

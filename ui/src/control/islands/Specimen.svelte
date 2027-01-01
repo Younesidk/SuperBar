@@ -18,7 +18,8 @@
   $effect.pre(() => {
     dock.theme = worn.theme;
   });
-  onDestroy(settles(dock));
+  let stand = $state<HTMLElement>();
+  onDestroy(settles(dock, () => stand));
   const host = untrack(() => new StillHost(island.id, dock));
   const spot = $derived(mine.spotOf(island.id));
 
@@ -46,7 +47,7 @@
 
 <div class={['spot', { under: mine.room > 0, follows, lost: mine.room > 0 && !mine.ready }]} bind:clientWidth={room} inert aria-hidden="true">
   {#if room > 0}
-    <div class="scale" style:transform={scale}>
+    <div class="scale" style:transform={scale} bind:this={stand}>
       <div class="place" style:transform={spot ? `translateX(${spot.x}px)` : null}><Scope {dock}><Island {dock} {data} {host} /></Scope></div>
     </div>
   {/if}

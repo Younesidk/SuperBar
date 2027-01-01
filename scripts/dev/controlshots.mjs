@@ -254,6 +254,7 @@ async function open(browser, { section, look, query = '', size = NORMAL, scale =
   await page.goto(`${BASE}/control.html?${LOOK[look]}&${query}#${section}`, { waitUntil: 'load' });
   await page.waitForSelector('[role=tab]').catch(() => problems.push('the page did not start'));
   await page.waitForTimeout(350);
+  await page.evaluate(() => document.fonts.ready.then(() => null));
   if (section === 'appearance' || size.width >= 1240) await drawn(page);
   return { page, problems };
 }
@@ -437,6 +438,33 @@ const CHECKS = {
           is('0 of the same', `${moved.length} of ${now.length === then.length ? 'the same' : `${then.length}, now ${now.length}`}`, `the first picture at ${size.width} is the last one (${moved.slice(0, 2).join(' | ')})`);
         }
       }, { query: `${query}&width=1920` }],
+    ]),
+  ),
+  /** They come when the pointer does, and an island at the end of the dock must not lie under them. */
+  ...Object.fromEntries(
+    [['together', ''], ['spread', '&arrange=spread'], ['tide', '&arrange=spread&theme=tide'], ['quiet', '&scenario=quiet']].map(([name, query]) => [
+      `the move buttons cover no island: ${name}`,
+      ['islands', async (page, is) => {
+        for (const size of [SIZES['1280'], SIZES['1920'], SIZES['2560']]) {
+          await page.setViewportSize(size);
+          await page.waitForTimeout(900);
+          is('', await page.evaluate(() => [...document.querySelectorAll('[data-sort]')].flatMap((card) => {
+            const row = card.querySelector('.island .row')?.getBoundingClientRect();
+            const moves = card.querySelector('.moves').getBoundingClientRect();
+            return row && row.right > moves.left ? [`${card.dataset.sort} by ${Math.round(row.right - moves.left)} px`] : [];
+          }).join(', ')), `at ${size.width}`);
+        }
+      }, { query: `width=1920${query}` }],
+    ]),
+  ),
+  /** A 1920 px screen at 150 %: the whole dock has to give up some of its apps, and the island in the list with it. */
+  ...Object.fromEntries(
+    ['appearance', 'dock', 'islands', 'apps'].map((section) => [
+      `maximised at once at 150 %: ${section}`,
+      [section, async (page, is) => {
+        await page.waitForTimeout(900);
+        for (const size of [{ width: 1280, height: 620 }, NORMAL]) is('', (await first(page, size)).join(', '), `nothing moves at ${size.width}`);
+      }, { query: 'load&width=1280' }],
     ]),
   ),
   'maximising keeps what is open, focused and scrolled': ['islands', async (page, is) => {

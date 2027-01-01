@@ -6,8 +6,8 @@ import { worn } from '../../themes/worn.svelte';
 import { spanOf } from '../appearance/Scene.svelte';
 
 const NEWS = ['available', 'downloading', 'ready'];
-/** Left and right of the dock, where the picture is about it and not about the screen. */
-const AIR = 20;
+/** Left and right of the dock, where the picture is about it and not about the screen. The buttons that move an island stand there. */
+const AIR = 54;
 /** Larger than life, but not a poster. */
 const MOST = 1.25;
 
@@ -62,9 +62,9 @@ export class MyDock {
 
   readonly view = $derived.by(() => {
     const whole = { x: this.screen.width / 2, scale: this.room / this.screen.width };
-    if (!this.#close || this.screen.arrangement === 'spread' || this.dock.layout.rects.size === 0) return whole;
+    if (!this.#close || this.dock.layout.rects.size === 0) return whole;
     const { left, right } = spanOf(this.dock);
-    return { x: (left + right) / 2, scale: Math.min(MOST, this.room / (right - left + 2 * AIR)) };
+    return { x: (left + right) / 2, scale: Math.min(MOST, Math.max(0, this.room - 2 * AIR) / (right - left)) };
   });
 
   spotOf(id: string): Spot | null {

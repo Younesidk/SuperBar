@@ -284,7 +284,7 @@ A drawer: the tabs stand out of it, the sheet in front scrolls. It was designed 
 | About | the logo in the landscape of the wallpaper, and everything else beside it. The last line stands on the picture's lower edge |
 
 - **Only CSS changes the layout.** The same components stand in other places, so open options, the focus, the scroll position and a running drag survive. What only a large window shows is in the page at every size (`.leaflet`, `DockPicture`), out of sight and out of the browser's way.
-- **The first picture after a resize is the last one.** A dock takes its time when something on it gets wider, but not when only the window did. `parts/settle.ts` measures every dock again and ends every movement before the picture is made.
+- **The first picture after a resize is the last one.** A dock takes its time when something on it gets wider, but not when only the window did. `parts/settle.ts` lets every dock that is off measure itself again, and ends every movement before the picture is made.
 - **Previews are the real dock** (`DockPicture`, `MyDock`): real islands, the user's own apps, theme and order. They stand still, answer no pointer, and are drawn when the page is there.
 - Text stays under 70 characters a line. Choices and switches stop at 708 px: more room goes to what there is to look at.
 - The reading order is the order on the page and the order of the Tab key.
